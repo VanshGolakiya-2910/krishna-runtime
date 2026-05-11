@@ -1,0 +1,305 @@
+# CREATIVE route — stories, poems, emails, blog posts, lyrics, scripts.
+
+# ── From routing_prompts.py ──────────────────────────────────────────────────
+- id: creative-001
+  query: "write me something that sounds like a founder apologizing without sounding weak"
+  route: CREATIVE
+  source: hand
+
+- id: creative-002
+  query: "write a short story about an engineer debugging servers at 3am while the city sleeps"
+  route: CREATIVE
+  source: hand
+
+- id: creative-003
+  query: "can you write a script for a stage play about two burned-out startup friends trying to forgive each other"
+  route: CREATIVE
+  source: hand
+
+- id: creative-004
+  query: "draft a gentle follow-up email to a client who ghosted us for two weeks"
+  route: CREATIVE
+  source: hand
+
+- id: creative-005
+  query: "compose some lyrics that feel like late-night train windows and almost-texting your ex"
+  route: CREATIVE
+  source: hand
+
+- id: creative-006
+  query: "help me write a blog post that makes observability sound less like corporate kale"
+  route: CREATIVE
+  source: hand
+
+- id: creative-007
+  query: "craft a thank-you note that feels warm but not clingy"
+  route: CREATIVE
+  source: hand
+
+- id: creative-008
+  query: "write a short story about a lonely quality engineer on a release night"
+  route: CREATIVE
+  source: hand
+
+- id: creative-009
+  query: "draft a cover letter that sounds competent without pretending I love hustle culture"
+  route: CREATIVE
+  source: hand
+
+- id: creative-010
+  query: "compose a haiku about merge conflicts and patience"
+  route: CREATIVE
+  source: hand
+
+- id: creative-011
+  query: "brainstorm names for a tiny cafe that wants to feel like a rainy paperback"
+  route: CREATIVE
+  source: hand
+
+- id: creative-012
+  query: "continue this scene so the apology lands but still stings a little"
+  route: CREATIVE
+  source: hand
+
+- id: creative-013
+  query: "write an intro paragraph for a founder memo after a painful quarter"
+  route: CREATIVE
+  source: hand
+
+- id: creative-014
+  query: "create a caption for a product launch that is excited but not cringe"
+  route: CREATIVE
+  source: hand
+
+- id: creative-015
+  query: "tell me a fictional story about a support team surviving launch week"
+  route: CREATIVE
+  source: hand
+
+- id: creative-016
+  query: "write a poem about waiting for tests to go green"
+  route: CREATIVE
+  source: hand
+
+- id: creative-017
+  query: "draft a message to my manager asking for a slower rollout without sounding scared"
+  route: CREATIVE
+  source: hand
+
+- id: creative-018
+  query: "compose a short song chorus about finally closing the laptop"
+  route: CREATIVE
+  source: hand
+
+- id: creative-019
+  query: "craft a bio for a backend engineer who is funny in a dry way"
+  route: CREATIVE
+  source: hand
+
+- id: creative-020
+  query: "write a scene where two coworkers argue entirely through polite calendar invites"
+  route: CREATIVE
+  source: hand
+
+- id: creative-021
+  query: "generate a tagline for a note-taking app that feels human and calm"
+  route: CREATIVE
+  source: hand
+
+- id: creative-022
+  query: "pen a letter from a founder to users after a messy outage"
+  route: CREATIVE
+  source: hand
+
+# ── From test_routing.py — creative with coding domain ──────────────────────
+- id: creative-023
+  query: "write a story about a programmer"
+  route: CREATIVE
+  source: hand
+  notes: "creative intent > coding domain"
+
+- id: creative-024
+  query: "write a novel about machine learning engineers"
+  route: CREATIVE
+  source: hand
+
+- id: creative-025
+  query: "create a poem about debugging"
+  route: CREATIVE
+  source: hand
+
+- id: creative-026
+  query: "tell me a fictional story about a hacker"
+  route: CREATIVE
+  source: hand
+
+- id: creative-027
+  query: "draft an essay about artificial intelligence"
+  route: CREATIVE
+  source: hand
+
+- id: creative-028
+  query: "write a blog post about Python best practices"
+  route: CREATIVE
+  source: hand
+
+- id: creative-029
+  query: "compose a song about the internet"
+  route: CREATIVE
+  source: hand
+
+- id: creative-030
+  query: "brainstorm ideas for a tech startup story"
+  route: CREATIVE
+  source: hand
+
+- id: creative-031
+  query: "write a short story about an engineer debugging servers"
+  route: CREATIVE
+  source: hand
+
+- id: creative-032
+  query: "write a script for a play about hackers"
+  route: CREATIVE
+  source: hand
+  notes: "theatrical script — creative intent fires"
+
+# ── From test_routing.py — conflict resolution ──────────────────────────────
+- id: creative-033
+  query: "write a story about a programmer debugging Kubernetes"
+  route: CREATIVE
+  source: hand
+  notes: "CREATIVE intent > CODING domain"
+
+- id: creative-034
+  query: "create a poem about mathematical beauty"
+  route: CREATIVE
+  source: hand
+  notes: "CREATIVE intent > MATH domain"
+
+- id: creative-035
+  query: "draft an essay on the pros and cons of microservices"
+  route: CREATIVE
+  source: hand
+  notes: "CREATIVE intent > REASONING domain"
+
+- id: creative-036
+  query: "write a comprehensive 5000-word fantasy short story about a programmer who discovers that all bugs in her code are actually messages from the future"
+  route: CREATIVE
+  source: hand
+  notes: "long creative query with CODING domain words"
+
+# ── From test_routing.py — other ────────────────────────────────────────────
+- id: creative-037
+  query: "compose a haiku about autumn leaves"
+  route: CREATIVE
+  band: HIGH
+  source: hand
+
+- id: creative-038
+  query: "write a short story about a lost traveller"
+  route: CREATIVE
+  source: hand
+
+- id: creative-039
+  query: "draft an email to my manager about the delay"
+  route: CREATIVE
+  source: hand
+
+- id: creative-040
+  query: "brainstorm names for my startup"
+  route: CREATIVE
+  source: hand
+
+- id: creative-041
+  query: "write me a chapter for my novel"
+  route: CREATIVE
+  source: hand
+
+- id: creative-042
+  query: "write a poem about Euler's number"
+  route: CREATIVE
+  source: hand
+  notes: "creative intent with math domain — CREATIVE wins"
+
+# ── Additional hand-written cases ───────────────────────────────────────────
+- id: creative-043
+  query: "write a limerick about a sysadmin who never sleeps"
+  route: CREATIVE
+  source: hand
+
+- id: creative-044
+  query: "draft a farewell email to my team on my last day"
+  route: CREATIVE
+  source: hand
+
+- id: creative-045
+  query: "compose a lullaby for a restless developer"
+  route: CREATIVE
+  source: hand
+
+- id: creative-046
+  query: "write a dialogue between a database and its DBA during a migration"
+  route: CREATIVE
+  source: hand
+
+- id: creative-047
+  query: "create a fictional product announcement for a time machine startup"
+  route: CREATIVE
+  source: hand
+
+- id: creative-048
+  query: "write a sonnet about open source contributors"
+  route: CREATIVE
+  source: hand
+
+- id: creative-049
+  query: "draft a wedding toast from one engineer to another"
+  route: CREATIVE
+  source: hand
+
+- id: creative-050
+  query: "write a short bedtime story about a cloud server who wanted to be free"
+  route: CREATIVE
+  source: hand
+
+- id: creative-051
+  query: "help me brainstorm taglines for a developer productivity tool"
+  route: CREATIVE
+  source: hand
+
+- id: creative-052
+  query: "write a monologue for a character who just mass-deleted production data"
+  route: CREATIVE
+  source: hand
+
+# ── Contextual creative follow-ups ──────────────────────────────────────────
+- id: creative-ctx-001
+  query: "make the email warmer and less stiff"
+  route: CREATIVE
+  history:
+    - role: user
+      content: "draft an apology email to a longtime client"
+    - role: assistant
+      content: "Here's a first draft."
+  source: hand
+
+- id: creative-ctx-002
+  query: "rewrite the poem so it hurts more quietly"
+  route: CREATIVE
+  history:
+    - role: user
+      content: "write a poem about layoffs"
+    - role: assistant
+      content: "Here is a first pass."
+  source: hand
+
+- id: creative-ctx-003
+  query: "continue the story but let them reconcile slower"
+  route: CREATIVE
+  history:
+    - role: user
+      content: "write a short story about two founders falling out"
+    - role: assistant
+      content: "Here is the opening."
+  source: hand

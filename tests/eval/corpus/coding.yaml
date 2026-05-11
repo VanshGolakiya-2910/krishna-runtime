@@ -1,0 +1,420 @@
+# CODING route — implementation, debugging, devops, code explanation.
+
+# ── From routing_prompts.py — natural language coding requests ───────────────
+- id: coding-001
+  query: "hey, quick one, my FastAPI endpoint keeps returning 422 and I swear the payload is right, can you help me debug this?"
+  route: CODING
+  source: hand
+
+- id: coding-002
+  query: "could you refactor this login flow so it stops double-submitting when users mash the button"
+  route: CODING
+  source: hand
+
+- id: coding-003
+  query: "write pytest coverage for a flaky retry wrapper, especially the async backoff part"
+  route: CODING
+  source: hand
+
+- id: coding-004
+  query: "can you explain this code path too, the auth callback is making my eyes cross"
+  route: CODING
+  source: hand
+
+- id: coding-005
+  query: "I need to set up CI for a small service and I'm overthinking it, what should I wire in first?"
+  route: CODING
+  source: hand
+
+- id: coding-006
+  query: "find the bug in this auth callback, sessions keep dying after refresh and I'm out of ideas"
+  route: CODING
+  source: hand
+
+- id: coding-007
+  query: "pls help, i rewrote this endpoint and now auth is kinda haunted, it keeps 401ing random users"
+  route: CODING
+  source: hand
+
+- id: coding-008
+  query: "how do I connect to PostgreSQL from a FastAPI service without making the startup path gross"
+  route: CODING
+  source: hand
+
+- id: coding-009
+  query: "can you build a tiny CLI that reads a csv and flags duplicate emails"
+  route: CODING
+  source: hand
+
+- id: coding-010
+  query: "debug why this worker stops consuming messages after the first timeout"
+  route: CODING
+  source: hand
+
+- id: coding-011
+  query: "write a regex to pull order ids out of messy support notes"
+  route: CODING
+  source: hand
+
+- id: coding-012
+  query: "help me deploy this app in a container without dragging in half the internet"
+  route: CODING
+  source: hand
+
+- id: coding-013
+  query: "implement pagination on this endpoint before product discovers infinite scroll again"
+  route: CODING
+  source: hand
+
+- id: coding-014
+  query: "walk me through this SQL query, it works but I do not trust it"
+  route: CODING
+  source: hand
+
+- id: coding-015
+  query: "please create a middleware that logs slow requests without dumping sensitive headers"
+  route: CODING
+  source: hand
+
+- id: coding-016
+  query: "can you add oauth login to this small internal tool without turning it into a framework project"
+  route: CODING
+  source: hand
+
+- id: coding-017
+  query: "refactor this parser so it stops exploding on blank lines and trailing commas"
+  route: CODING
+  source: hand
+
+- id: coding-018
+  query: "I want a little utility that batches webhook retries and writes dead letters to disk"
+  route: CODING
+  source: hand
+
+- id: coding-019
+  query: "write a TypeScript function that normalizes phone numbers but leaves extensions intact"
+  route: CODING
+  source: hand
+
+- id: coding-020
+  query: "troubleshoot this memory leak in my job runner, it looks fine until the fifth batch"
+  route: CODING
+  source: hand
+
+- id: coding-021
+  query: "patch the migration script so it stops re-adding the same index in staging"
+  route: CODING
+  source: hand
+
+- id: coding-022
+  query: "set up a dockerized dev environment for a two-service app with postgres and redis"
+  route: CODING
+  source: hand
+
+- id: coding-023
+  query: "can you optimize this query path, the dashboard gets weirdly slow after lunch traffic"
+  route: CODING
+  source: hand
+
+- id: coding-024
+  query: "build me a small webhook receiver that validates signatures before touching the payload"
+  route: CODING
+  source: hand
+
+- id: coding-025
+  query: "explain what this bash script is actually doing before I run it in prod"
+  route: CODING
+  source: hand
+
+# ── Structural lock cases (band=LOCK) ────────────────────────────────────────
+- id: coding-lock-001
+  query: "Traceback (most recent call last):\n  File \"/srv/app.py\", line 19, in <module>\n    run()\nValueError: bad token"
+  route: CODING
+  band: LOCK
+  source: hand
+  notes: "python traceback"
+
+- id: coding-lock-002
+  query: "```python\nasync def handler(req):\n    return req.json()\n```"
+  route: CODING
+  band: LOCK
+  source: hand
+  notes: "fenced code block"
+
+- id: coding-lock-003
+  query: "$ git commit -m 'please work this time'"
+  route: CODING
+  band: LOCK
+  source: hand
+  notes: "shell prompt"
+
+- id: coding-lock-004
+  query: "SELECT id, email FROM users WHERE deleted_at IS NULL"
+  route: CODING
+  band: LOCK
+  source: hand
+  notes: "SQL SELECT"
+
+- id: coding-lock-005
+  query: "at renderCard (/src/ui.js:10:5)\nat async bootstrap (/src/index.js:4:1)\nTypeError: Cannot read properties of undefined"
+  route: CODING
+  band: LOCK
+  source: hand
+  notes: "JS stack trace"
+
+- id: coding-lock-006
+  query: "INSERT INTO orders (user_id, total) VALUES (1, 99.99)"
+  route: CODING
+  band: LOCK
+  source: hand
+
+- id: coding-lock-007
+  query: "UPDATE users SET active = 0 WHERE id = 5"
+  route: CODING
+  band: LOCK
+  source: hand
+
+- id: coding-lock-008
+  query: "DELETE FROM sessions WHERE expired_at < NOW()"
+  route: CODING
+  band: LOCK
+  source: hand
+
+- id: coding-lock-009
+  query: "CREATE TABLE products (id INT PRIMARY KEY, name VARCHAR(255))"
+  route: CODING
+  band: LOCK
+  source: hand
+
+- id: coding-lock-010
+  query: "$ sudo apt-get install python3"
+  route: CODING
+  band: LOCK
+  source: hand
+
+- id: coding-lock-011
+  query: "$ npm install --save-dev typescript"
+  route: CODING
+  band: LOCK
+  source: hand
+
+- id: coding-lock-012
+  query: "$ docker compose up -d"
+  route: CODING
+  band: LOCK
+  source: hand
+
+- id: coding-lock-013
+  query: "# pip3 install fastapi uvicorn"
+  route: CODING
+  band: LOCK
+  source: hand
+
+- id: coding-lock-014
+  query: "```javascript\nconst x = 1;\n```"
+  route: CODING
+  band: LOCK
+  source: hand
+
+- id: coding-lock-015
+  query: "```sql\nSELECT 1;\n```"
+  route: CODING
+  band: LOCK
+  source: hand
+
+- id: coding-lock-016
+  query: "SELECT u.id, u.name FROM users u WHERE u.active = 1"
+  route: CODING
+  band: LOCK
+  source: hand
+
+- id: coding-lock-017
+  query: "at Object.<anonymous> (index.js:42:10)\n    at Module._compile"
+  route: CODING
+  band: LOCK
+  source: hand
+
+- id: coding-lock-018
+  query: "at async Router.handle (express/lib/router/index.js:284:22)"
+  route: CODING
+  band: LOCK
+  source: hand
+
+# ── From test_routing.py — happy path and coverage ──────────────────────────
+- id: coding-026
+  query: "write a Python function to parse JSON"
+  route: CODING
+  source: hand
+
+- id: coding-027
+  query: "fix this NameError in my script"
+  route: CODING
+  source: hand
+
+- id: coding-028
+  query: "how do I connect to a PostgreSQL database"
+  route: CODING
+  source: hand
+
+- id: coding-029
+  query: "Generate a function that validates JWTs"
+  route: CODING
+  source: hand
+
+- id: coding-030
+  query: "Could you help me create a REST API"
+  route: CODING
+  source: hand
+
+- id: coding-031
+  query: "I need a Python utility that parses CSV files"
+  route: CODING
+  source: hand
+
+- id: coding-032
+  query: "How do I implement OAuth in FastAPI"
+  route: CODING
+  source: hand
+
+- id: coding-033
+  query: "Refactor this code to use async/await"
+  route: CODING
+  source: hand
+
+- id: coding-034
+  query: "deploy this app to a Docker container"
+  route: CODING
+  source: hand
+
+- id: coding-035
+  query: "set up a CI/CD pipeline for my project"
+  route: CODING
+  source: hand
+
+- id: coding-036
+  query: "write unit tests for this class"
+  route: CODING
+  source: hand
+
+- id: coding-037
+  query: "debug this infinite loop"
+  route: CODING
+  source: hand
+
+- id: coding-038
+  query: "optimize this SQL query"
+  route: CODING
+  source: hand
+
+- id: coding-039
+  query: "build a REST endpoint that accepts JSON"
+  route: CODING
+  source: hand
+
+- id: coding-040
+  query: "can you explain what this function does"
+  route: CODING
+  source: hand
+
+- id: coding-041
+  query: "write a bash script to backup files"
+  route: CODING
+  source: hand
+
+# ── Additional hand-written cases ───────────────────────────────────────────
+- id: coding-042
+  query: "add rate limiting to this Express API"
+  route: CODING
+  source: hand
+
+- id: coding-043
+  query: "how do I write a custom Django management command"
+  route: CODING
+  source: hand
+
+- id: coding-044
+  query: "create a Makefile for building and testing my Go project"
+  route: CODING
+  source: hand
+
+- id: coding-045
+  query: "write a Python decorator that caches function results with a TTL"
+  route: CODING
+  source: hand
+
+- id: coding-046
+  query: "fix this CORS error when calling my API from the frontend"
+  route: CODING
+  source: hand
+
+- id: coding-047
+  query: "I need to implement a retry mechanism with exponential backoff in Node.js"
+  route: CODING
+  source: hand
+
+- id: coding-048
+  query: "write a Rust function that reads a file and counts word frequencies"
+  route: CODING
+  source: hand
+
+- id: coding-049
+  query: "how do I set up a pre-commit hook to run linters automatically"
+  route: CODING
+  source: hand
+
+- id: coding-050
+  query: "create a health check endpoint that pings the database and returns status"
+  route: CODING
+  source: hand
+
+# ── Contextual coding follow-ups ────────────────────────────────────────────
+- id: coding-ctx-001
+  query: "can you explain this code path too"
+  route: CODING
+  history:
+    - role: user
+      content: "my FastAPI auth callback is blowing up with a weird session bug"
+    - role: assistant
+      content: "Tell me more about the failing flow."
+  source: hand
+
+- id: coding-ctx-002
+  query: "okay now debug the worker version"
+  route: CODING
+  history:
+    - role: user
+      content: "can you refactor this login flow"
+    - role: assistant
+      content: "Yes, here is the first pass."
+  source: hand
+
+- id: coding-ctx-003
+  query: "build the smaller utility script first"
+  route: CODING
+  history:
+    - role: user
+      content: "I want a bash script and a tiny api"
+    - role: assistant
+      content: "We can do either first."
+  source: hand
+
+- id: coding-ctx-004
+  query: "add authentication"
+  route: CODING
+  history:
+    - role: user
+      content: "write a Python API with FastAPI"
+    - role: assistant
+      content: "Here is the initial implementation."
+  source: hand
+  notes: "specific technical feature in coding context"
+
+- id: coding-ctx-005
+  query: "cache the responses"
+  route: CODING
+  history:
+    - role: user
+      content: "build a REST API in Node"
+    - role: assistant
+      content: "Here's the starter code."
+  source: hand

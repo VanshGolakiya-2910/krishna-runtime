@@ -1,0 +1,71 @@
+services:
+  krishna-runtime:
+    build: .
+    container_name: krishna-runtime
+    restart: unless-stopped
+
+    environment:
+      OLLAMA_BASE_URL: "http://172.17.0.1:11434"
+      KRISHNA_PORT: "11435"
+      LOG_LEVEL: "INFO"
+      DEBUG_ROUTING: "true"
+      MODEL_GENERAL: "llama3.2:3b"
+      MODEL_CODING: "qwen2.5-coder:3b"
+      MODEL_MATH: "qwen2-math:1.5b"
+      MODEL_CREATIVE: "qwen3:4b"
+      MODEL_REASONING: "qwen3:4b"
+      MODEL_REASONING_ADVANCED: "qwen3:8b"
+      MODEL_WEATHER: "llama3.2:3b"
+      MODEL_SEARCH: "llama3.2:3b"
+      # SECURITY: do not enable without sandboxing sympify() — see Sprint 6
+      MATH_SOLVER_ENABLED: "false"
+      TOOLS_ENABLED: "true"
+      HALLUCINATION_GUARD_ENABLED: "false"
+      SEMANTIC_V2_ENABLED: "true"
+      CIRCUIT_BREAKER_THRESHOLD: "5"
+      CIRCUIT_BREAKER_RESET_SECONDS: "60"
+      TIMEOUT_GENERAL: "30"
+      TIMEOUT_CODING: "45"
+      TIMEOUT_MATH: "30"
+      TIMEOUT_CREATIVE: "60"
+      TIMEOUT_REASONING: "90"
+      TIMEOUT_SEARCH: "60"
+      TIMEOUT_WEATHER: "60"
+      TIMEOUT_TITLE: "30"
+      TOOL_CACHE_TTL_SECONDS: "300"
+      TOOL_MAX_RETRIES: "2"
+      TOOL_TIMEOUT_SECONDS: "10"
+      RERANKER_ENABLED: "true"
+      # RERANKER_MODEL: "Xenova/ms-marco-MiniLM-L-6-v2"
+      # RERANKER_MARGIN_THRESHOLD: "0.10"
+      LLM_CLASSIFIER_ENABLED: "false"
+      # LLM_CLASSIFIER_MODEL: "llama3.2:1b"
+      AUTH_ENABLED: "true"
+      AUTH_TOKEN: "${AUTH_TOKEN}"
+      ADMIN_TOKEN: "${ADMIN_TOKEN}"
+      INTERSTITIAL_ENABLED: "true"
+      SEARXNG_BASE_URL: "http://searxng:8080"
+
+    ports:
+      - "127.0.0.1:11435:11435"
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    volumes:
+      - ./logs:/app/logs
+
+    networks:
+      - krishna-net
+
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:11435/api/krishna/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+networks:
+  krishna-net:
+    external: true

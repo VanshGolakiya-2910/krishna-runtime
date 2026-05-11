@@ -1,0 +1,139 @@
+"""
+Krishna Runtime — configuration
+All values can be overridden via environment variables.
+"""
+from pydantic import ConfigDict
+from pydantic_settings import BaseSettings
+
+
+class Settings(BaseSettings):
+    # Krishna Runtime
+    KRISHNA_PORT: int = 11435
+    KRISHNA_HOST: str = "0.0.0.0"
+
+    # Real Ollama
+    OLLAMA_BASE_URL: str = "http://localhost:11434"
+
+    # Model assignments
+    MODEL_GENERAL:              str = "llama3.2:3b"        # no thinking machinery, single model all bands
+    MODEL_CODING:               str = "qwen2.5-coder:3b"
+    MODEL_REASONING:            str = "qwen3:4b"           # MEDIUM band — basic reasoning, thinking on
+    MODEL_REASONING_ADVANCED:   str = "qwen3:8b"           # HIGH/LOCK band — deep analysis, thinking on
+    MODEL_MATH:                 str = "qwen2-math:1.5b"
+    MODEL_CREATIVE:             str = "qwen3:4b"
+    MODEL_WEATHER:              str = "llama3.2:1b"
+    MODEL_SEARCH:               str = "llama3.2:1b"
+    MODEL_TITLE:                str = "llama3.2:3b"        # title generation — sentinel-routed; 1b echoed input verbatim
+
+    # Confidence bands (Phase 1 thresholds — tunable without code changes)
+    # A single strong intent match scores ~0.45–0.60; domain adds ~0.05–0.15
+    CONFIDENCE_HIGH:   float = 0.40
+    CONFIDENCE_MEDIUM: float = 0.20
+
+    # Conversational context rolling window (router bias)
+    CONTEXT_WINDOW_SIZE: int = 5
+
+    # Pipeline context trimming — max non-system messages sent to Ollama per memory_mode
+    CONTEXT_WINDOW_STANDARD: int = 10   # ~5 turns; GENERAL/CODING/MATH
+    CONTEXT_WINDOW_EXTENDED: int = 20   # ~10 turns; CREATIVE/REASONING
+
+    # Character budgets for context trimming — after message-count trim,
+    # drop oldest messages until total chars is under budget
+    CONTEXT_CHARS_STANDARD: int = 3000
+    CONTEXT_CHARS_EXTENDED: int = 6000
+    CONTEXT_CHARS_OFF: int = 1500
+
+    # Semantic layer (Phase 3) — set SEMANTIC_ENABLED=true after: pip install fastembed
+    SEMANTIC_ENABLED: bool = False
+    SEMANTIC_MODEL:   str  = "sentence-transformers/all-MiniLM-L6-v2"
+
+    # Semantic v2 (Phase 4) — embedding-first routing, replaces regex as primary signal
+    SEMANTIC_V2_ENABLED:    bool = False
+    EMBEDDING_MODEL:        str  = "BAAI/bge-small-en-v1.5"
+
+    # Cross-encoder reranker — breaks ties when top-2 semantic candidates are close
+    RERANKER_ENABLED:           bool  = False
+    RERANKER_MODEL:             str   = "Xenova/ms-marco-MiniLM-L-6-v2"
+    RERANKER_MARGIN_THRESHOLD:  float = 0.10
+
+    # LLM classifier — rescues LOW-band and verifies MEDIUM-band via small LLM
+    LLM_CLASSIFIER_ENABLED: bool = False
+    LLM_CLASSIFIER_MODEL:   str  = "llama3.2:1b"
+
+    # Math solver — set MATH_SOLVER_ENABLED=true after: pip install sympy
+    # Arithmetic eval is always on; sympy adds symbolic math (solve, diff, integrate)
+    MATH_SOLVER_ENABLED: bool = False
+
+    # Tool routing (Phase 5) — set TOOLS_ENABLED=true to activate tool call loop
+    # Tools are defined and executed in the backend; Open WebUI tool stack is bypassed
+    TOOLS_ENABLED:       bool = False
+    SEARXNG_BASE_URL:    str  = "http://localhost:8088"
+    WEATHER_API_URL:     str  = "https://wttr.in"
+
+    # Tool executor (Phase 6) — per-tool defaults, overridable per @tool decorator
+    TOOL_CACHE_TTL_SECONDS: int   = 300
+    TOOL_MAX_RETRIES:       int   = 2
+    TOOL_TIMEOUT_SECONDS:   float = 10.0
+
+    # Hallucination Guard (Phase 6) — stream buffer → uncertainty detection → SearXNG fallback
+    # Fires on GENERAL and REASONING routes only. On uncertainty, discards the buffered
+    # response and retries with SearXNG results injected as RAG context.
+    HALLUCINATION_GUARD_ENABLED: bool = False
+    HALLUCINATION_BUFFER_CHARS:  int  = 800  # content chars to inspect before deciding
+
+    # Observability
+    TRACE_BUFFER_SIZE: int = 100
+    LOG_LEVEL:         str = "INFO"
+    # Sets krishna.router.* loggers to DEBUG; httpx/uvicorn/fastapi stay at WARNING
+    DEBUG_ROUTING:     bool = False
+
+    # Shadow router — runs classify() a second time in a thread pool,
+    # logs disagreements to logs/shadow-routes.ndjson. Never affects responses.
+    SHADOW_ROUTER_ENABLED: bool = False
+
+    # Circuit breaker (Phase 5)
+    CIRCUIT_BREAKER_THRESHOLD: int = 5            # consecutive failures before tripping
+    CIRCUIT_BREAKER_RESET_SECONDS: float = 60.0   # seconds before half-open probe
+
+    # Per-route inference timeouts in seconds (Phase 5)
+    # For non-streaming: this is the per-chunk timeout (internal streaming);
+    # total generation timeout = this × 3
+    TIMEOUT_GENERAL: float = 60.0
+    TIMEOUT_CODING: float = 90.0
+    TIMEOUT_MATH: float = 60.0
+    TIMEOUT_CREATIVE: float = 120.0
+    TIMEOUT_REASONING: float = 180.0
+    TIMEOUT_SEARCH: float = 60.0
+    TIMEOUT_WEATHER: float = 60.0
+    TIMEOUT_TITLE: float = 30.0
+
+    # Authentication (Phase 7) — disabled by default, existing deployments unaffected
+    AUTH_ENABLED:  bool = False
+    AUTH_TOKEN:    str  = ""     # Bearer token for inference endpoints
+    ADMIN_TOKEN:   str  = ""     # Bearer token for admin endpoints (/debug, /stats, /tools, /config)
+
+    # Streaming interstitials (Phase 7) — "Searching the web..." before slow ops
+    INTERSTITIAL_ENABLED: bool = True
+
+    # Confidence weights — V1 (regex-only, SEMANTIC_V2_ENABLED=false)
+    WEIGHT_V1_INTENT:    float = 0.35
+    WEIGHT_V1_STRUCTURE: float = 0.20
+    WEIGHT_V1_DOMAIN:    float = 0.15
+    WEIGHT_V1_CONTEXT:   float = 0.05
+    WEIGHT_V1_CONFLICT:  float = 0.25
+
+    # Confidence weights — V3 (semantic-primary, SEMANTIC_V2_ENABLED=true)
+    WEIGHT_V3_SEMANTIC:  float = 0.55
+    WEIGHT_V3_INTENT:    float = 0.20
+    WEIGHT_V3_STRUCTURE: float = 0.15
+    WEIGHT_V3_DOMAIN:    float = 0.05
+    WEIGHT_V3_CONTEXT:   float = 0.05
+    WEIGHT_V3_CONFLICT:  float = 0.20
+
+    # Safety layer — prompt injection / authority spoofing detection (log-only)
+    SAFETY_ENABLED: bool = True
+
+    model_config = ConfigDict(env_file=".env", env_file_encoding="utf-8")
+
+
+settings = Settings()

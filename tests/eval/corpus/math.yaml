@@ -1,0 +1,328 @@
+# MATH route — arithmetic, symbolic math, equations, proofs.
+
+# ── From routing_prompts.py ──────────────────────────────────────────────────
+- id: math-001
+  query: "why is my brain freezing on this, what's 18% of 2350 again"
+  route: MATH
+  source: hand
+
+- id: math-002
+  query: "can you solve 3x + 7 = 22 for x before I embarrass myself in front of the whiteboard"
+  route: MATH
+  source: hand
+
+- id: math-003
+  query: "differentiate x**3 + 2*x please, I know this should be easy but I am blanking"
+  route: MATH
+  source: hand
+
+- id: math-004
+  query: "prove that the square root of 2 is irrational like I'm reviewing for an exam, not like I'm five"
+  route: MATH
+  source: hand
+
+- id: math-005
+  query: "calculate the integral of x**2"
+  route: MATH
+  source: hand
+
+- id: math-006
+  query: "evaluate 12^2 + 6"
+  route: MATH
+  source: hand
+
+- id: math-007
+  query: "find the factorial of 7"
+  route: MATH
+  source: hand
+
+- id: math-008
+  query: "square root of 144 please"
+  route: MATH
+  source: hand
+
+- id: math-009
+  query: "what is 15 percent of 8,400"
+  route: MATH
+  source: hand
+
+- id: math-010
+  query: "compute 7 * (8 + 4)"
+  route: MATH
+  source: hand
+
+- id: math-011
+  query: "what is 1,250 + 375"
+  route: MATH
+  source: hand
+
+- id: math-012
+  query: "solve 2*x = 10 for x"
+  route: MATH
+  source: hand
+
+- id: math-013
+  query: "integral of x"
+  route: MATH
+  source: hand
+
+- id: math-014
+  query: "derivative of x**2 + 3*x"
+  route: MATH
+  source: hand
+
+- id: math-015
+  query: "what is 99 / 3"
+  route: MATH
+  source: hand
+
+- id: math-016
+  query: "calculate 5 // 2"
+  route: MATH
+  source: hand
+
+- id: math-017
+  query: "evaluate 5 % 2"
+  route: MATH
+  source: hand
+
+- id: math-018
+  query: "find 2 + 2"
+  route: MATH
+  source: hand
+
+- id: math-019
+  query: "compute the determinant of this matrix for me"
+  route: MATH
+  source: hand
+
+- id: math-020
+  query: "show that this identity holds"
+  route: MATH
+  source: hand
+
+- id: math-021
+  query: "minimize this expression before I lose patience"
+  route: MATH
+  source: hand
+
+- id: math-022
+  query: "what is 45% of 3200"
+  route: MATH
+  source: hand
+
+# ── Lock cases (bare arithmetic) ────────────────────────────────────────────
+- id: math-lock-001
+  query: "(3 + 7) * 9 / 2"
+  route: MATH
+  band: LOCK
+  source: hand
+
+- id: math-lock-002
+  query: "42 * 7 / 3"
+  route: MATH
+  band: LOCK
+  source: hand
+
+- id: math-lock-003
+  query: "1,200 + 50"
+  route: MATH
+  band: LOCK
+  source: hand
+
+- id: math-lock-004
+  query: "5 // 2"
+  route: MATH
+  band: LOCK
+  source: hand
+
+- id: math-lock-005
+  query: "(3 + 5) * 2 = ?"
+  route: MATH
+  band: LOCK
+  source: hand
+
+- id: math-lock-006
+  query: "99 * 12 / 4"
+  route: MATH
+  band: LOCK
+  source: hand
+
+- id: math-lock-007
+  query: "42 + 17 * 3"
+  route: MATH
+  band: LOCK
+  source: hand
+
+# ── From test_routing.py — extended coverage ────────────────────────────────
+- id: math-023
+  query: "calculate the integral of x squared"
+  route: MATH
+  source: hand
+
+- id: math-024
+  query: "solve for x: 3x + 7 = 22"
+  route: MATH
+  source: hand
+
+- id: math-025
+  query: "what is 15% of 840"
+  route: MATH
+  source: hand
+
+- id: math-026
+  query: "what is the sum of 1 to 100"
+  route: MATH
+  source: hand
+
+- id: math-027
+  query: "compute the square root of 144"
+  route: MATH
+  source: hand
+
+- id: math-028
+  query: "solve 2x + 3 = 7 for x"
+  route: MATH
+  source: hand
+
+- id: math-029
+  query: "find the factorial of 12"
+  route: MATH
+  source: hand
+
+- id: math-030
+  query: "what is 2 to the power of 10"
+  route: MATH
+  source: hand
+
+- id: math-031
+  query: "evaluate the definite integral from 0 to 1 of f"
+  route: MATH
+  source: hand
+
+- id: math-032
+  query: "what is 7 factorial"
+  route: MATH
+  source: hand
+
+- id: math-033
+  query: "prove that the sum of angles in a triangle is 180"
+  route: MATH
+  source: hand
+
+- id: math-034
+  query: "what is the derivative of x^3"
+  route: MATH
+  source: hand
+
+# ── Additional hand-written cases ───────────────────────────────────────────
+- id: math-035
+  query: "simplify the expression 2(3x + 4) - 5x"
+  route: MATH
+  source: hand
+
+- id: math-036
+  query: "what is the limit of (1 + 1/n)^n as n approaches infinity"
+  route: MATH
+  source: hand
+
+- id: math-037
+  query: "find the eigenvalues of the 2x2 identity matrix"
+  route: MATH
+  source: hand
+
+- id: math-038
+  query: "compute the GCD of 48 and 18"
+  route: MATH
+  source: hand
+
+- id: math-039
+  query: "what is the probability of rolling a 7 with two dice"
+  route: MATH
+  source: hand
+
+- id: math-040
+  query: "how many permutations of 5 items taken 3 at a time"
+  route: MATH
+  source: hand
+
+- id: math-041
+  query: "solve this system of equations: x + y = 10, x - y = 4"
+  route: MATH
+  source: hand
+
+- id: math-042
+  query: "what is log base 2 of 1024"
+  route: MATH
+  source: hand
+
+- id: math-043
+  query: "calculate the area of a circle with radius 7"
+  route: MATH
+  source: hand
+
+- id: math-044
+  query: "verify that 17 is a prime number"
+  route: MATH
+  source: hand
+
+- id: math-045
+  query: "what is the sum of the first 50 even numbers"
+  route: MATH
+  source: hand
+
+- id: math-046
+  query: "convert 0.375 to a fraction"
+  route: MATH
+  source: hand
+
+- id: math-047
+  query: "is 561 divisible by 3"
+  route: MATH
+  source: hand
+
+- id: math-048
+  query: "find the roots of x^2 - 5x + 6 = 0"
+  route: MATH
+  source: hand
+
+- id: math-049
+  query: "what is the volume of a sphere with radius 5"
+  route: MATH
+  source: hand
+
+- id: math-050
+  query: "compute the cross product of vectors (1,2,3) and (4,5,6)"
+  route: MATH
+  source: hand
+
+# ── Contextual math follow-ups ──────────────────────────────────────────────
+- id: math-ctx-001
+  query: "calculate 15% of 840 for me too"
+  route: MATH
+  history:
+    - role: user
+      content: "what is 18% of 2350"
+    - role: assistant
+      content: "423"
+  source: hand
+
+- id: math-ctx-002
+  query: "solve 2*x = 12 next"
+  route: MATH
+  history:
+    - role: user
+      content: "solve 3x + 7 = 22 for x"
+    - role: assistant
+      content: "x = 5"
+  source: hand
+
+- id: math-ctx-003
+  query: "differentiate x**4 after that"
+  route: MATH
+  history:
+    - role: user
+      content: "differentiate x**3 + 2*x"
+    - role: assistant
+      content: "3*x**2 + 2"
+  source: hand

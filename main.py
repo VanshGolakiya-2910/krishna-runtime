@@ -1,0 +1,270 @@
+"""
+Krishna Runtime — main entry point
+Ollama-compatible API proxy on port 11435.
+Intercepts /api/chat and /api/generate for pipeline processing.
+Passes everything else straight through to real Ollama on 11434.
+"""
+
+import json
+import httpx
+import logging
+from fastapi import FastAPI, Request, Response, Query
+from fastapi.responses import StreamingResponse, JSONResponse
+from contextlib import asynccontextmanager
+
+from pipeline.orchestrator import run_pipeline
+from config.settings import settings
+from router.trace import init_buffer, get_buffer
+from router import semantic, shadow, embeddings
+from router import llm_classifier, reranker
+from pipeline import circuit_breaker
+from middleware.auth import AuthMiddleware
+from middleware.error_envelope import ErrorEnvelopeMiddleware
+from middleware.response_metadata import ResponseMetadataMiddleware
+import tools  # noqa: F401 — triggers builtin tool registration
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s — %(message)s",
+)
+log = logging.getLogger("krishna.main")
+
+# When DEBUG_ROUTING=true, set krishna.router.* to DEBUG without making
+# httpx/uvicorn/fastapi verbose — keeps output readable
+if settings.DEBUG_ROUTING:
+    for _name in ("krishna.router", "krishna.router.trace", "krishna.router.lock", "krishna.pipeline"):
+        logging.getLogger(_name).setLevel(logging.DEBUG)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    from routes import ROUTES
+    log.info("Registered routes: %s", ROUTES)
+    assert len(ROUTES) >= 7, f"Expected at least 7 routes, got {len(ROUTES)}: {ROUTES}"
+
+    init_buffer(settings.TRACE_BUFFER_SIZE)
+    circuit_breaker.init(
+        threshold=settings.CIRCUIT_BREAKER_THRESHOLD,
+        reset_seconds=settings.CIRCUIT_BREAKER_RESET_SECONDS,
+    )
+    log.info("Krishna Runtime starting on port %s", settings.KRISHNA_PORT)
+    log.info("Proxying to Ollama at %s", settings.OLLAMA_BASE_URL)
+    log.info("Debug routing: %s", settings.DEBUG_ROUTING)
+    if settings.SEMANTIC_ENABLED:
+        ok = semantic.warmup(settings.SEMANTIC_MODEL)
+        if not ok:
+            log.warning("Semantic layer requested but fastembed unavailable — falling back to deterministic only")
+    if settings.SEMANTIC_V2_ENABLED:
+        ok = embeddings.init(settings.EMBEDDING_MODEL)
+        if not ok:
+            log.warning("Semantic v2 requested but fastembed unavailable — falling back to regex")
+    if settings.RERANKER_ENABLED:
+        ok = reranker.init(settings.RERANKER_MODEL)
+        if not ok:
+            log.warning("Reranker requested but cross-encoder unavailable")
+    if settings.LLM_CLASSIFIER_ENABLED:
+        llm_classifier.init(settings.OLLAMA_BASE_URL)
+    if settings.SHADOW_ROUTER_ENABLED:
+        shadow.init()
+    async with httpx.AsyncClient(
+        base_url=settings.OLLAMA_BASE_URL,
+        timeout=httpx.Timeout(300.0, connect=5.0),
+    ) as client:
+        app.state.ollama = client
+        yield
+    log.info("Krishna Runtime shutting down")
+
+
+MAX_BODY_BYTES = 10 * 1024 * 1024  # 10 MB
+
+app = FastAPI(title="Krishna Runtime", lifespan=lifespan)
+
+# Middleware — last registered = outermost = runs first
+app.add_middleware(ErrorEnvelopeMiddleware)
+app.add_middleware(AuthMiddleware)
+app.add_middleware(ResponseMetadataMiddleware)
+
+
+# ── Pipeline endpoints ─────────────────────────────────────────────────────────
+
+@app.post("/api/chat")
+async def chat(request: Request):
+    raw_body = await request.body()
+    if len(raw_body) > MAX_BODY_BYTES:
+        return JSONResponse(status_code=413, content={"error": "Request body too large"})
+    body = json.loads(raw_body)
+    log.info("→ /api/chat model=%s", body.get("model", "?"))
+    return await run_pipeline(request, body, app.state.ollama, endpoint="/api/chat")
+
+
+@app.post("/api/generate")
+async def generate(request: Request):
+    raw_body = await request.body()
+    if len(raw_body) > MAX_BODY_BYTES:
+        return JSONResponse(status_code=413, content={"error": "Request body too large"})
+    body = json.loads(raw_body)
+    log.info("→ /api/generate model=%s", body.get("model", "?"))
+    return await run_pipeline(request, body, app.state.ollama, endpoint="/api/generate")
+
+
+# ── Observability ─────────────────────────────────────────────────────────────
+
+@app.get("/api/krishna/debug")
+async def debug_traces(n: int = Query(default=20, ge=1, le=100)):
+    """Return the last N route traces from the in-memory ring buffer."""
+    traces = get_buffer().recent(n)
+    return JSONResponse({"count": len(traces), "traces": traces})
+
+
+@app.get("/api/krishna/stats")
+async def routing_stats():
+    """Aggregated routing statistics: route counts, confidence bands, latency, GENERAL runner-ups."""
+    return JSONResponse(get_buffer().stats())
+
+
+# ── Tool telemetry ───────────────────────────────────────────────────────────
+
+@app.get("/api/krishna/tools")
+async def tool_telemetry():
+    from tools.executor import get_metrics
+    from tools.registry import ToolRegistry
+
+    registered = {
+        name: {
+            "description": defn.description,
+            "cacheable": defn.cacheable,
+            "retryable": defn.retryable,
+            "timeout": defn.timeout,
+        }
+        for name, defn in ToolRegistry.all().items()
+    }
+    return JSONResponse({"registered_tools": registered, "metrics": get_metrics()})
+
+
+# ── Health endpoint ───────────────────────────────────────────────────────────
+
+@app.get("/api/krishna/health")
+async def health():
+    checks: dict = {}
+
+    checks["krishna"] = {"status": "ok", "version": "0.3.0"}
+
+    try:
+        rsp = await app.state.ollama.get("/api/tags", timeout=3.0)
+        rsp.raise_for_status()
+        models = [m["name"] for m in rsp.json().get("models", [])]
+        checks["ollama"] = {"status": "ok", "models_loaded": len(models)}
+    except Exception as e:
+        checks["ollama"] = {"status": "error", "detail": str(e)}
+
+    cb_status = circuit_breaker.get_breaker().status()
+    open_circuits = [m for m, s in cb_status.items() if s["is_open"]]
+    checks["circuit_breaker"] = {
+        "status": "degraded" if open_circuits else "ok",
+        "open_circuits": open_circuits,
+    }
+
+    overall = "ok"
+    if checks["ollama"]["status"] != "ok":
+        overall = "error"
+    elif checks["circuit_breaker"]["status"] != "ok":
+        overall = "degraded"
+
+    return JSONResponse({"status": overall, "checks": checks})
+
+
+# ── Admin config ─────────────────────────────────────────────────────────────
+
+@app.get("/api/krishna/config")
+async def config_endpoint():
+    from routes.registry import RouteRegistry
+
+    routes_summary = {}
+    for name, defn in RouteRegistry.all().items():
+        routes_summary[name] = {
+            "model": defn.model,
+            "model_high": defn.model_high,
+            "temperature": defn.temperature,
+            "memory_mode": defn.memory_mode,
+            "think": defn.think,
+            "tools": [t.name for t in defn.tools] if defn.tools else [],
+        }
+
+    return JSONResponse({
+        "version": "0.3.0",
+        "routes": routes_summary,
+        "features": {
+            "semantic_v2": settings.SEMANTIC_V2_ENABLED,
+            "llm_classifier": settings.LLM_CLASSIFIER_ENABLED,
+            "tools": settings.TOOLS_ENABLED,
+            "hallucination_guard": settings.HALLUCINATION_GUARD_ENABLED,
+            "safety": settings.SAFETY_ENABLED,
+            "math_solver": settings.MATH_SOLVER_ENABLED,
+            "interstitials": settings.INTERSTITIAL_ENABLED,
+            "auth": settings.AUTH_ENABLED,
+        },
+        "thresholds": {
+            "confidence_high": settings.CONFIDENCE_HIGH,
+            "confidence_medium": settings.CONFIDENCE_MEDIUM,
+        },
+    })
+
+
+# ── Passthrough — everything else goes straight to Ollama ─────────────────────
+
+_BLOCKED_PATHS = {
+    ("DELETE", "/api/delete"),
+    ("POST",   "/api/pull"),
+    ("POST",   "/api/push"),
+    ("POST",   "/api/create"),
+    ("POST",   "/api/copy"),
+    ("POST",   "/api/show"),
+}
+
+@app.api_route(
+    "/{path:path}",
+    methods=["GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS", "PATCH"],
+)
+async def passthrough(path: str, request: Request):
+    if (request.method, f"/{path}") in _BLOCKED_PATHS:
+        log.warning("blocked admin endpoint: %s /%s", request.method, path)
+        return JSONResponse(
+            status_code=403,
+            content={"error": "Admin endpoints are not exposed through Krishna Runtime"},
+        )
+    if f"/{path}".startswith("/api/blobs"):
+        log.warning("blocked blob endpoint: %s /%s", request.method, path)
+        return JSONResponse(
+            status_code=403,
+            content={"error": "Blob endpoints are not exposed through Krishna Runtime"},
+        )
+
+    client: httpx.AsyncClient = app.state.ollama
+    url = f"/{path}"
+    if request.url.query:
+        url += f"?{request.url.query}"
+
+    body = await request.body()
+    headers = {
+        k: v for k, v in request.headers.items()
+        if k.lower() not in ("host", "content-length")
+    }
+
+    log.debug("↔ passthrough /%s", path)
+
+    rsp = await client.request(
+        method=request.method,
+        url=url,
+        content=body,
+        headers=headers,
+    )
+
+    _HOP_BY_HOP = {"transfer-encoding", "content-encoding", "content-length",
+                   "connection", "keep-alive", "te", "trailers", "upgrade"}
+    safe_headers = {k: v for k, v in rsp.headers.items() if k.lower() not in _HOP_BY_HOP}
+
+    return Response(
+        content=rsp.content,
+        status_code=rsp.status_code,
+        headers=safe_headers,
+    )

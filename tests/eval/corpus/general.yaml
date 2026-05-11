@@ -1,0 +1,424 @@
+# GENERAL route — fallback for queries with no strong specialist signal.
+# Includes false-positive guards: queries with domain words but no intent verb.
+
+# ── From routing_prompts.py ──────────────────────────────────────────────────
+- id: general-001
+  query: ""
+  route: GENERAL
+  source: hand
+  notes: "empty string — fast path"
+
+- id: general-002
+  query: "today was a storm at work and I still haven't unclenched my jaw"
+  route: GENERAL
+  source: hand
+  notes: "weather metaphor, no weather intent"
+
+- id: general-003
+  query: "she has such a sunny personality that even budgeting feels survivable"
+  route: GENERAL
+  source: hand
+  notes: "weather metaphor"
+
+- id: general-004
+  query: "what is love, like, the real thing not the song"
+  route: GENERAL
+  source: hand
+
+- id: general-005
+  query: "The Matrix is probably still cooler than half the movies copying it"
+  route: GENERAL
+  source: hand
+
+- id: general-006
+  query: "FastAPI seems neat and Docker seems neat and honestly I'm mostly just tired"
+  route: GENERAL
+  source: hand
+  notes: "coding domain words but no intent"
+
+- id: general-007
+  query: "my script for the school play is still a disaster but at least the costumes are funny"
+  route: GENERAL
+  source: hand
+  notes: "script = theater not code"
+
+- id: general-008
+  query: "let's pick Friday and stop pretending this calendar thread is healthy"
+  route: GENERAL
+  source: hand
+
+- id: general-009
+  query: "temperature in the room shifted the second legal joined the call"
+  route: GENERAL
+  source: hand
+  notes: "temperature metaphor"
+
+- id: general-010
+  query: "current mood: snacks, silence, maybe a nap"
+  route: GENERAL
+  source: hand
+  notes: "'current' not a search signal"
+
+- id: general-011
+  query: "I read about neural networks and now I need coffee more than answers"
+  route: GENERAL
+  source: hand
+
+- id: general-012
+  query: "the database crashed yesterday and everyone somehow acted normal about it"
+  route: GENERAL
+  source: hand
+  notes: "past tense, informational"
+
+- id: general-013
+  query: "pros exist in every career and somehow that is not helping me choose one"
+  route: GENERAL
+  source: hand
+  notes: "'pros' alone is not pros-and-cons"
+
+- id: general-014
+  query: "the wind got knocked out of me when I saw the estimate"
+  route: GENERAL
+  source: hand
+  notes: "wind idiom"
+
+- id: general-015
+  query: "stormy debate, calm spreadsheet, same meeting"
+  route: GENERAL
+  source: hand
+
+- id: general-016
+  query: "Python is an amazing language when it is not being used as a personality"
+  route: GENERAL
+  source: hand
+
+- id: general-017
+  query: "math was never the issue, confidence was"
+  route: GENERAL
+  source: hand
+
+- id: general-018
+  query: "I need a vacation more than a decision tree"
+  route: GENERAL
+  source: hand
+
+- id: general-019
+  query: "anyway ignore me, I think I am mostly venting"
+  route: GENERAL
+  source: hand
+
+- id: general-020
+  query: "this office has the emotional climate of an airport carpet"
+  route: GENERAL
+  source: hand
+
+- id: general-021
+  query: "Monday happened to me personally"
+  route: GENERAL
+  source: hand
+
+- id: general-022
+  query: "the team temperature feels weird after that all-hands"
+  route: GENERAL
+  source: hand
+
+- id: general-023
+  query: "just writing this down so I stop looping on it"
+  route: GENERAL
+  source: hand
+
+- id: general-024
+  query: "someone please tell the group chat to stop reproducing overnight"
+  route: GENERAL
+  source: hand
+
+# ── From test_routing.py — domain-only (no intent verb) ─────────────────────
+- id: general-025
+  query: "I love mathematics"
+  route: GENERAL
+  source: hand
+  notes: "no math intent verb"
+
+- id: general-026
+  query: "the algorithm is interesting"
+  route: GENERAL
+  source: hand
+
+- id: general-027
+  query: "machine learning is the future"
+  route: GENERAL
+  source: hand
+
+- id: general-028
+  query: "Docker containers are useful"
+  route: GENERAL
+  source: hand
+
+- id: general-029
+  query: "tradeoffs exist in every system"
+  route: GENERAL
+  source: hand
+  notes: "reasoning word but no action"
+
+- id: general-030
+  query: "microservices are popular"
+  route: GENERAL
+  source: hand
+
+- id: general-031
+  query: "he was a great engineer"
+  route: GENERAL
+  source: hand
+
+# ── Weather false positives ──────────────────────────────────────────────────
+- id: general-032
+  query: "See you on Monday"
+  route: GENERAL
+  source: hand
+  notes: "day of week, not weather"
+
+- id: general-033
+  query: "Let's meet on Friday afternoon"
+  route: GENERAL
+  source: hand
+
+- id: general-034
+  query: "today was a productive day"
+  route: GENERAL
+  source: hand
+
+- id: general-035
+  query: "I love sunny days"
+  route: GENERAL
+  source: hand
+  notes: "preference not query"
+
+- id: general-036
+  query: "it is hot in here, turn on the AC"
+  route: GENERAL
+  source: hand
+  notes: "room temperature"
+
+- id: general-037
+  query: "what is the temperature of the sun"
+  route: GENERAL
+  source: hand
+  notes: "astronomy temperature"
+
+- id: general-038
+  query: "current temperature in the codebase"
+  route: GENERAL
+  source: hand
+  notes: "coding metaphor"
+
+- id: general-039
+  query: "she brought a cloud to the meeting"
+  route: GENERAL
+  source: hand
+
+# ── Math false positives ────────────────────────────────────────────────────
+- id: general-040
+  query: "what is love"
+  route: GENERAL
+  source: hand
+  notes: "'what is' + abstract noun"
+
+- id: general-041
+  query: "what is the meaning of life"
+  route: GENERAL
+  source: hand
+
+- id: general-042
+  query: "solve the mystery"
+  route: GENERAL
+  source: hand
+  notes: "solve + non-math object"
+
+- id: general-043
+  query: "calculate my chances with her"
+  route: GENERAL
+  source: hand
+
+- id: general-044
+  query: "compute the best route to the office"
+  route: GENERAL
+  source: hand
+
+- id: general-045
+  query: "the matrix movie"
+  route: GENERAL
+  source: hand
+  notes: "matrix = film"
+
+- id: general-046
+  query: "I need to find a job"
+  route: GENERAL
+  source: hand
+
+- id: general-047
+  query: "evaluate this business proposal"
+  route: GENERAL
+  source: hand
+
+- id: general-048
+  query: "prove your point"
+  route: GENERAL
+  source: hand
+
+# ── Search false positives ──────────────────────────────────────────────────
+- id: general-049
+  query: "what is Docker"
+  route: GENERAL
+  source: hand
+  notes: "knowledge question not news"
+
+- id: general-050
+  query: "what is a neural network"
+  route: GENERAL
+  source: hand
+
+- id: general-051
+  query: "what is the best sorting algorithm"
+  route: GENERAL
+  source: hand
+
+- id: general-052
+  query: "find me a good book to read"
+  route: GENERAL
+  source: hand
+  notes: "find without info/data object"
+
+- id: general-053
+  query: "recent changes in my diet"
+  route: GENERAL
+  source: hand
+  notes: "'recent' + non-news context"
+
+# ── Reasoning false positives ───────────────────────────────────────────────
+- id: general-054
+  query: "what should I eat for dinner"
+  route: GENERAL
+  source: hand
+  notes: "'should I' + non-decision"
+
+- id: general-055
+  query: "should I go to sleep now"
+  route: GENERAL
+  source: hand
+
+- id: general-056
+  query: "what are the pros of pizza"
+  route: GENERAL
+  source: hand
+  notes: "'pros' alone not pros-and-cons"
+
+- id: general-057
+  query: "architecture of Rome"
+  route: GENERAL
+  source: hand
+  notes: "architecture = physical"
+
+- id: general-058
+  query: "design of the Eiffel Tower"
+  route: GENERAL
+  source: hand
+
+- id: general-059
+  query: "I need to plan my vacation"
+  route: GENERAL
+  source: hand
+
+# ── Ambiguous / minimal signal → GENERAL ────────────────────────────────────
+- id: general-060
+  query: "help me"
+  route: GENERAL
+  band: LOW
+  source: hand
+
+- id: general-061
+  query: "what do you think"
+  route: GENERAL
+  band: LOW
+  source: hand
+
+- id: general-062
+  query: "I need help with something"
+  route: GENERAL
+  source: hand
+
+- id: general-063
+  query: "can you explain"
+  route: GENERAL
+  source: hand
+
+- id: general-064
+  query: "tell me more"
+  route: GENERAL
+  source: hand
+
+- id: general-065
+  query: "thanks"
+  route: GENERAL
+  band: LOW
+  source: hand
+
+- id: general-066
+  query: "that makes sense"
+  route: GENERAL
+  band: LOW
+  source: hand
+
+- id: general-067
+  query: "interesting"
+  route: GENERAL
+  band: LOW
+  source: hand
+
+- id: general-068
+  query: "   "
+  route: GENERAL
+  source: hand
+  notes: "whitespace only"
+
+- id: general-069
+  query: "."
+  route: GENERAL
+  source: hand
+
+- id: general-070
+  query: "????"
+  route: GENERAL
+  source: hand
+
+- id: general-071
+  query: "hello"
+  route: GENERAL
+  source: hand
+
+- id: general-072
+  query: "hello world"
+  route: GENERAL
+  source: hand
+
+# ── Context resets — GENERAL overrides specialist history ────────────────────
+- id: general-ctx-001
+  query: "separate thing, I am exhausted"
+  route: GENERAL
+  history:
+    - role: user
+      content: "write a Python parser for CSV uploads"
+    - role: assistant
+      content: "Here is a version using csv.DictReader."
+  source: hand
+  notes: "topic reset overrides coding context"
+
+- id: general-ctx-002
+  query: "anyway ignore all that, I need lunch"
+  route: GENERAL
+  history:
+    - role: user
+      content: "compare Redis queues against Postgres-backed jobs"
+    - role: assistant
+      content: "Here are the key tradeoffs."
+  source: hand
+  notes: "topic reset overrides reasoning context"

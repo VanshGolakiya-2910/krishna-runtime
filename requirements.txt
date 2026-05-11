@@ -1,0 +1,12 @@
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+httpx==0.28.1
+pydantic==2.10.3
+pydantic-settings==2.7.0
+python-dotenv==1.0.1
+# Semantic layer — ONNX, no PyTorch
+# Phase 3: SEMANTIC_ENABLED=true → all-MiniLM-L6-v2 for MEDIUM band
+# Phase 4: SEMANTIC_V2_ENABLED=true → bge-small-en-v1.5 as primary signal
+fastembed==0.8.0
+# Phase 4: symbolic math solver — pure Python, ~40MB. Install on server, then set MATH_SOLVER_ENABLED=true
+sympy==1.14.0

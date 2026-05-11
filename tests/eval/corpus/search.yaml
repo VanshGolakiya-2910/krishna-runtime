@@ -1,0 +1,286 @@
+# SEARCH route — current events, recent news, live data, documentation lookups.
+
+# ── From routing_prompts.py ──────────────────────────────────────────────────
+- id: search-001
+  query: "what's the latest AI news that actually matters, not just hype recycled on LinkedIn"
+  route: SEARCH
+  source: hand
+
+- id: search-002
+  query: "who is currently running OpenAI"
+  route: SEARCH
+  source: hand
+
+- id: search-003
+  query: "look up a couple solid docs on OAuth device flow, preferably stuff that isn't ancient"
+  route: SEARCH
+  source: hand
+
+- id: search-004
+  query: "any recent release notes for uv or rye that are worth reading before I upgrade"
+  route: SEARCH
+  source: hand
+
+- id: search-005
+  query: "what's going on in the market today, give me the short version"
+  route: SEARCH
+  source: hand
+
+- id: search-006
+  query: "what's changed with docker recently, I haven't kept up"
+  route: SEARCH
+  source: hand
+
+- id: search-007
+  query: "what happened in the browser world this week that backend people should care about"
+  route: SEARCH
+  source: hand
+
+- id: search-008
+  query: "find me current articles about EU AI regulation that do not read like SEO compost"
+  route: SEARCH
+  source: hand
+
+- id: search-009
+  query: "search for recent examples of FastAPI lifespan usage after the newer versions landed"
+  route: SEARCH
+  source: hand
+
+- id: search-010
+  query: "what's new in PostgreSQL right now"
+  route: SEARCH
+  source: hand
+
+- id: search-011
+  query: "latest update on Python packaging drama please"
+  route: SEARCH
+  source: hand
+
+- id: search-012
+  query: "who won the election yesterday in that region everyone was watching"
+  route: SEARCH
+  source: hand
+
+- id: search-013
+  query: "where is the current Bitcoin price sitting today"
+  route: SEARCH
+  source: hand
+
+- id: search-014
+  query: "look up the latest version of pydantic and any migration notes"
+  route: SEARCH
+  source: hand
+
+- id: search-015
+  query: "get me articles about SearXNG setup that are more recent than 2022"
+  route: SEARCH
+  source: hand
+
+- id: search-016
+  query: "find recent papers on retrieval-augmented generation that people still cite"
+  route: SEARCH
+  source: hand
+
+- id: search-017
+  query: "what's happening in tech today besides layoffs and AI demos"
+  route: SEARCH
+  source: hand
+
+- id: search-018
+  query: "search for current documentation on Ollama streaming responses"
+  route: SEARCH
+  source: hand
+
+- id: search-019
+  query: "what's changed with GitHub Actions pricing recently"
+  route: SEARCH
+  source: hand
+
+- id: search-020
+  query: "latest release announcement for FastAPI, if anything meaningful shipped"
+  route: SEARCH
+  source: hand
+
+- id: search-021
+  query: "what's new with Rust this month"
+  route: SEARCH
+  source: hand
+
+- id: search-022
+  query: "current status of browser support for import maps"
+  route: SEARCH
+  source: hand
+
+- id: search-023
+  query: "find me a recent tutorial on qwen3 think mode behavior"
+  route: SEARCH
+  source: hand
+
+- id: search-024
+  query: "look up current weather tool APIs with sane free tiers"
+  route: SEARCH
+  source: hand
+
+- id: search-025
+  query: "what is the current CEO situation at Microsoft right now"
+  route: SEARCH
+  source: hand
+
+# ── From test_routing.py — happy path and conflict winners ──────────────────
+- id: search-026
+  query: "latest AI news"
+  route: SEARCH
+  source: hand
+
+- id: search-027
+  query: "what is happening in the tech world today"
+  route: SEARCH
+  source: hand
+
+- id: search-028
+  query: "search for the latest machine learning papers"
+  route: SEARCH
+  source: hand
+
+- id: search-029
+  query: "find news about the latest Python release"
+  route: SEARCH
+  source: hand
+
+- id: search-030
+  query: "latest news about the hurricane relief fund"
+  route: SEARCH
+  source: hand
+  notes: "news context dominates over weather domain"
+
+- id: search-031
+  query: "what happened with the climate bill today"
+  route: SEARCH
+  source: hand
+
+- id: search-032
+  query: "find recent articles about air quality"
+  route: SEARCH
+  source: hand
+
+# ── Additional hand-written cases ───────────────────────────────────────────
+- id: search-033
+  query: "what are the latest updates to the EU Data Act"
+  route: SEARCH
+  source: hand
+
+- id: search-034
+  query: "any recent outages with AWS us-east-1 this week"
+  route: SEARCH
+  source: hand
+
+- id: search-035
+  query: "who just acquired that AI startup everyone was talking about"
+  route: SEARCH
+  source: hand
+
+- id: search-036
+  query: "find current benchmarks for llama 3 versus GPT-4"
+  route: SEARCH
+  source: hand
+
+- id: search-037
+  query: "what's the current state of WebAssembly adoption in browsers"
+  route: SEARCH
+  source: hand
+
+- id: search-038
+  query: "look up the latest CVE for log4j and whether it's been patched"
+  route: SEARCH
+  source: hand
+
+- id: search-039
+  query: "what happened at Google I/O this year"
+  route: SEARCH
+  source: hand
+
+- id: search-040
+  query: "any breaking news about the semiconductor supply chain"
+  route: SEARCH
+  source: hand
+
+- id: search-041
+  query: "find recent discussions about Python GIL removal"
+  route: SEARCH
+  source: hand
+
+- id: search-042
+  query: "current stock price of NVIDIA"
+  route: SEARCH
+  source: hand
+
+- id: search-043
+  query: "who won the Nobel Prize in Physics this year"
+  route: SEARCH
+  source: hand
+
+- id: search-044
+  query: "what's the latest version of Node.js LTS"
+  route: SEARCH
+  source: hand
+
+- id: search-045
+  query: "find articles about the recent SpaceX launch"
+  route: SEARCH
+  source: hand
+
+- id: search-046
+  query: "what new features shipped in the latest Chrome release"
+  route: SEARCH
+  source: hand
+
+- id: search-047
+  query: "look up recent security advisories for Django"
+  route: SEARCH
+  source: hand
+
+- id: search-048
+  query: "what's going on with the TikTok ban situation right now"
+  route: SEARCH
+  source: hand
+
+- id: search-049
+  query: "find the latest Kubernetes release notes"
+  route: SEARCH
+  source: hand
+
+- id: search-050
+  query: "any recent developments in quantum computing this month"
+  route: SEARCH
+  source: hand
+
+# ── Contextual search follow-ups ────────────────────────────────────────────
+- id: search-ctx-001
+  query: "look up newer release notes then"
+  route: SEARCH
+  history:
+    - role: user
+      content: "what's new in Rust this month"
+    - role: assistant
+      content: "Here is the current summary."
+  source: hand
+
+- id: search-ctx-002
+  query: "search for current docs instead of old blog posts"
+  route: SEARCH
+  history:
+    - role: user
+      content: "look up docs on OAuth device flow"
+    - role: assistant
+      content: "Here are a few references."
+  source: hand
+
+- id: search-ctx-003
+  query: "what's the latest update there today"
+  route: SEARCH
+  history:
+    - role: user
+      content: "who's currently running OpenAI"
+    - role: assistant
+      content: "Here's the current answer."
+  source: hand

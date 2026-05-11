@@ -1,0 +1,810 @@
+{
+  "timestamp": "2026-05-25 15:43",
+  "corpus_size": 505,
+  "overall": {
+    "accuracy": 0.796,
+    "correct": 402,
+    "total": 505
+  },
+  "per_route": {
+    "CODING": {
+      "precision": 0.985,
+      "recall": 0.762,
+      "f1": 0.859,
+      "support": 84
+    },
+    "CREATIVE": {
+      "precision": 1.0,
+      "recall": 0.774,
+      "f1": 0.873,
+      "support": 62
+    },
+    "GENERAL": {
+      "precision": 0.531,
+      "recall": 0.974,
+      "f1": 0.687,
+      "support": 114
+    },
+    "MATH": {
+      "precision": 0.98,
+      "recall": 0.754,
+      "f1": 0.852,
+      "support": 65
+    },
+    "REASONING": {
+      "precision": 1.0,
+      "recall": 0.746,
+      "f1": 0.854,
+      "support": 59
+    },
+    "SEARCH": {
+      "precision": 0.974,
+      "recall": 0.623,
+      "f1": 0.76,
+      "support": 61
+    },
+    "WEATHER": {
+      "precision": 0.96,
+      "recall": 0.8,
+      "f1": 0.873,
+      "support": 60
+    }
+  },
+  "per_band": {
+    "LOCK": {
+      "accuracy": 1.0,
+      "count": 25
+    },
+    "HIGH": {
+      "accuracy": 1.0,
+      "count": 2
+    },
+    "LOW": {
+      "accuracy": 1.0,
+      "count": 5
+    }
+  },
+  "confusion": {
+    "CREATIVE\u2192CREATIVE": 48,
+    "CODING\u2192GENERAL": 20,
+    "GENERAL\u2192GENERAL": 111,
+    "GENERAL\u2192WEATHER": 1,
+    "SEARCH\u2192GENERAL": 22,
+    "REASONING\u2192REASONING": 44,
+    "WEATHER\u2192WEATHER": 48,
+    "CODING\u2192CODING": 64,
+    "SEARCH\u2192SEARCH": 38,
+    "MATH\u2192MATH": 49,
+    "SEARCH\u2192WEATHER": 1,
+    "GENERAL\u2192MATH": 1,
+    "CREATIVE\u2192GENERAL": 14,
+    "GENERAL\u2192SEARCH": 1,
+    "MATH\u2192GENERAL": 16,
+    "REASONING\u2192GENERAL": 14,
+    "WEATHER\u2192GENERAL": 12,
+    "REASONING\u2192CODING": 1
+  },
+  "misroutes": [
+    {
+      "id": "adv-find-bug-not-math",
+      "query": "find the bug in this worker, it keeps dropping retries after the second timeout",
+      "expected": "CODING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-temperature-database",
+      "query": "what's the temperature of the database right now, metaphorically speaking",
+      "expected": "GENERAL",
+      "actual": "WEATHER",
+      "confidence": 0.315
+    },
+    {
+      "id": "adv-current-fact",
+      "query": "who is the current president of Argentina",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-mixed-signal-001",
+      "query": "search for a story about weather in the news today",
+      "expected": "SEARCH",
+      "actual": "WEATHER",
+      "confidence": 0.4
+    },
+    {
+      "id": "adv-mixed-signal-002",
+      "query": "write code that compares two algorithms and picks the faster one",
+      "expected": "CODING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-mixed-signal-003",
+      "query": "I want to solve this problem once and for all",
+      "expected": "GENERAL",
+      "actual": "MATH",
+      "confidence": 0.315
+    },
+    {
+      "id": "adv-mixed-signal-004",
+      "query": "draft a report comparing weather patterns across regions",
+      "expected": "CREATIVE",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-mixed-signal-005",
+      "query": "the latest version of my patience is running out",
+      "expected": "GENERAL",
+      "actual": "SEARCH",
+      "confidence": 0.4
+    },
+    {
+      "id": "adv-nl-coding-001",
+      "query": "this thing keeps crashing and I don't know why",
+      "expected": "CODING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-coding-002",
+      "query": "can you make this run faster",
+      "expected": "CODING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-coding-003",
+      "query": "something is wrong with the login, users get kicked out randomly",
+      "expected": "CODING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-coding-004",
+      "query": "it worked yesterday but now it throws an error on startup",
+      "expected": "CODING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-creative-001",
+      "query": "make this sound less robotic and more like a real person wrote it",
+      "expected": "CREATIVE",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-creative-002",
+      "query": "I need something catchy for our landing page",
+      "expected": "CREATIVE",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-creative-003",
+      "query": "give this paragraph more personality",
+      "expected": "CREATIVE",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-creative-004",
+      "query": "turn these bullet points into something people will actually want to read",
+      "expected": "CREATIVE",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-math-001",
+      "query": "how much would I save if the price dropped by a third",
+      "expected": "MATH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-math-002",
+      "query": "split the bill evenly among seven people",
+      "expected": "MATH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-math-003",
+      "query": "what are the chances of getting two heads in a row",
+      "expected": "MATH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-math-004",
+      "query": "if I drive 60 mph for 2.5 hours how far do I go",
+      "expected": "MATH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-reasoning-001",
+      "query": "I can't decide between these two options",
+      "expected": "REASONING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-reasoning-002",
+      "query": "what would you do in my situation",
+      "expected": "REASONING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-reasoning-003",
+      "query": "walk me through why this keeps failing in production but passes all our tests",
+      "expected": "REASONING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-reasoning-004",
+      "query": "help me figure out the right approach for handling user data at scale",
+      "expected": "REASONING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-search-001",
+      "query": "what's everyone saying about the new iPhone",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-search-002",
+      "query": "has anything changed with the situation in Ukraine",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-search-003",
+      "query": "did they ever fix that vulnerability in Apache",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-search-004",
+      "query": "what's the deal with Elon Musk lately",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-weather-001",
+      "query": "should I bring layers or will short sleeves be fine",
+      "expected": "WEATHER",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-weather-002",
+      "query": "can I walk to work without getting soaked",
+      "expected": "WEATHER",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-weather-003",
+      "query": "is it warm enough for the beach this weekend in LA",
+      "expected": "WEATHER",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "adv-nl-weather-004",
+      "query": "will the kids need coats at recess tomorrow",
+      "expected": "WEATHER",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "coding-001",
+      "query": "hey, quick one, my FastAPI endpoint keeps returning 422 and I swear the payload ",
+      "expected": "CODING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "coding-002",
+      "query": "could you refactor this login flow so it stops double-submitting when users mash",
+      "expected": "CODING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "coding-003",
+      "query": "write pytest coverage for a flaky retry wrapper, especially the async backoff pa",
+      "expected": "CODING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "coding-006",
+      "query": "find the bug in this auth callback, sessions keep dying after refresh and I'm ou",
+      "expected": "CODING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "coding-007",
+      "query": "pls help, i rewrote this endpoint and now auth is kinda haunted, it keeps 401ing",
+      "expected": "CODING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "coding-010",
+      "query": "debug why this worker stops consuming messages after the first timeout",
+      "expected": "CODING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "coding-014",
+      "query": "walk me through this SQL query, it works but I do not trust it",
+      "expected": "CODING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "coding-017",
+      "query": "refactor this parser so it stops exploding on blank lines and trailing commas",
+      "expected": "CODING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "coding-025",
+      "query": "explain what this bash script is actually doing before I run it in prod",
+      "expected": "CODING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "coding-042",
+      "query": "add rate limiting to this Express API",
+      "expected": "CODING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "coding-044",
+      "query": "create a Makefile for building and testing my Go project",
+      "expected": "CODING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "coding-047",
+      "query": "I need to implement a retry mechanism with exponential backoff in Node.js",
+      "expected": "CODING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "coding-049",
+      "query": "how do I set up a pre-commit hook to run linters automatically",
+      "expected": "CODING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "coding-ctx-002",
+      "query": "okay now debug the worker version",
+      "expected": "CODING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "creative-001",
+      "query": "write me something that sounds like a founder apologizing without sounding weak",
+      "expected": "CREATIVE",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "creative-007",
+      "query": "craft a thank-you note that feels warm but not clingy",
+      "expected": "CREATIVE",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "creative-019",
+      "query": "craft a bio for a backend engineer who is funny in a dry way",
+      "expected": "CREATIVE",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "creative-021",
+      "query": "generate a tagline for a note-taking app that feels human and calm",
+      "expected": "CREATIVE",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "creative-045",
+      "query": "compose a lullaby for a restless developer",
+      "expected": "CREATIVE",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "creative-047",
+      "query": "create a fictional product announcement for a time machine startup",
+      "expected": "CREATIVE",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "creative-049",
+      "query": "draft a wedding toast from one engineer to another",
+      "expected": "CREATIVE",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "creative-052",
+      "query": "write a monologue for a character who just mass-deleted production data",
+      "expected": "CREATIVE",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "creative-ctx-001",
+      "query": "make the email warmer and less stiff",
+      "expected": "CREATIVE",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "math-001",
+      "query": "why is my brain freezing on this, what's 18% of 2350 again",
+      "expected": "MATH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "math-003",
+      "query": "differentiate x**3 + 2*x please, I know this should be easy but I am blanking",
+      "expected": "MATH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "math-039",
+      "query": "what is the probability of rolling a 7 with two dice",
+      "expected": "MATH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "math-040",
+      "query": "how many permutations of 5 items taken 3 at a time",
+      "expected": "MATH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "math-041",
+      "query": "solve this system of equations: x + y = 10, x - y = 4",
+      "expected": "MATH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "math-043",
+      "query": "calculate the area of a circle with radius 7",
+      "expected": "MATH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "math-044",
+      "query": "verify that 17 is a prime number",
+      "expected": "MATH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "math-046",
+      "query": "convert 0.375 to a fraction",
+      "expected": "MATH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "math-047",
+      "query": "is 561 divisible by 3",
+      "expected": "MATH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "math-049",
+      "query": "what is the volume of a sphere with radius 5",
+      "expected": "MATH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "math-ctx-002",
+      "query": "solve 2*x = 12 next",
+      "expected": "MATH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "math-ctx-003",
+      "query": "differentiate x**4 after that",
+      "expected": "MATH",
+      "actual": "GENERAL",
+      "confidence": 0.05
+    },
+    {
+      "id": "reasoning-001",
+      "query": "I'm comparing Postgres and Mongo again and I'm stuck in analysis paralysis, whic",
+      "expected": "REASONING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "reasoning-003",
+      "query": "I need help thinking through a notification architecture for a pretty spiky prod",
+      "expected": "REASONING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "reasoning-004",
+      "query": "which would actually be better here: one bigger service or three tiny ones nobod",
+      "expected": "REASONING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "reasoning-013",
+      "query": "assess the long-term cost of keeping this shared library versus splitting servic",
+      "expected": "REASONING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "reasoning-037",
+      "query": "what are the risks of running without a CDN for a global audience",
+      "expected": "REASONING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "reasoning-038",
+      "query": "should we invest in automated testing now or ship faster and add it later",
+      "expected": "REASONING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "reasoning-040",
+      "query": "is it worth migrating from MySQL to PostgreSQL for a mid-size SaaS product",
+      "expected": "REASONING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "reasoning-042",
+      "query": "should we build our own logging pipeline or use a managed service",
+      "expected": "REASONING",
+      "actual": "CODING",
+      "confidence": 0.35
+    },
+    {
+      "id": "reasoning-047",
+      "query": "should we prioritize horizontal or vertical scaling given our traffic patterns",
+      "expected": "REASONING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "reasoning-049",
+      "query": "what is the long-term cost of using ORM versus raw SQL in a growing codebase",
+      "expected": "REASONING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "reasoning-ctx-003",
+      "query": "evaluate the long-term downside more directly",
+      "expected": "REASONING",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "search-009",
+      "query": "search for recent examples of FastAPI lifespan usage after the newer versions la",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "search-012",
+      "query": "who won the election yesterday in that region everyone was watching",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "search-022",
+      "query": "current status of browser support for import maps",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "search-024",
+      "query": "look up current weather tool APIs with sane free tiers",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "search-025",
+      "query": "what is the current CEO situation at Microsoft right now",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "search-033",
+      "query": "what are the latest updates to the EU Data Act",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "search-034",
+      "query": "any recent outages with AWS us-east-1 this week",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "search-035",
+      "query": "who just acquired that AI startup everyone was talking about",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "search-036",
+      "query": "find current benchmarks for llama 3 versus GPT-4",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "search-037",
+      "query": "what's the current state of WebAssembly adoption in browsers",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "search-038",
+      "query": "look up the latest CVE for log4j and whether it's been patched",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "search-041",
+      "query": "find recent discussions about Python GIL removal",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "search-042",
+      "query": "current stock price of NVIDIA",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "search-043",
+      "query": "who won the Nobel Prize in Physics this year",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "search-047",
+      "query": "look up recent security advisories for Django",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "search-050",
+      "query": "any recent developments in quantum computing this month",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "search-ctx-001",
+      "query": "look up newer release notes then",
+      "expected": "SEARCH",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "weather-001",
+      "query": "if I go out around 7 do you think I'll need a jacket or is it warm enough tonigh",
+      "expected": "WEATHER",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "weather-040",
+      "query": "is it raining right now in Seattle",
+      "expected": "WEATHER",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "weather-041",
+      "query": "temperature in Dubai this week",
+      "expected": "WEATHER",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "weather-043",
+      "query": "should I pack warm clothes for my trip to Oslo next week",
+      "expected": "WEATHER",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "weather-044",
+      "query": "what's the UV index today in Miami",
+      "expected": "WEATHER",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "weather-045",
+      "query": "any thunderstorms expected tonight in Dallas",
+      "expected": "WEATHER",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "weather-046",
+      "query": "how windy is it going to be tomorrow in Cape Town",
+      "expected": "WEATHER",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    },
+    {
+      "id": "weather-049",
+      "query": "what's the overnight low temperature in Moscow",
+      "expected": "WEATHER",
+      "actual": "GENERAL",
+      "confidence": 0.0
+    }
+  ]
+}

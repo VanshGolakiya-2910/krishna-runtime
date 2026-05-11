@@ -1,0 +1,293 @@
+# REASONING route — comparisons, tradeoffs, architecture decisions, analysis.
+
+# ── From routing_prompts.py ──────────────────────────────────────────────────
+- id: reasoning-001
+  query: "I'm comparing Postgres and Mongo again and I'm stuck in analysis paralysis, which way would you lean for an event-heavy product?"
+  route: REASONING
+  source: hand
+
+- id: reasoning-002
+  query: "should I rewrite this service in Rust or am I romanticizing the idea?"
+  route: REASONING
+  source: hand
+
+- id: reasoning-003
+  query: "I need help thinking through a notification architecture for a pretty spiky product, not code yet, just trade-offs"
+  route: REASONING
+  source: hand
+
+- id: reasoning-004
+  query: "which would actually be better here: one bigger service or three tiny ones nobody owns"
+  route: REASONING
+  source: hand
+
+- id: reasoning-005
+  query: "compare microservices versus a modular monolith for a team of six that already has trust issues"
+  route: REASONING
+  source: hand
+
+- id: reasoning-006
+  query: "what are the pros and cons of moving auth in-house instead of paying for it"
+  route: REASONING
+  source: hand
+
+- id: reasoning-007
+  query: "should I adopt GraphQL here or am I just avoiding harder API decisions"
+  route: REASONING
+  source: hand
+
+- id: reasoning-008
+  query: "is it better to stick with cron jobs or move to event-driven workers for this workload"
+  route: REASONING
+  source: hand
+
+- id: reasoning-009
+  query: "evaluate the tradeoffs between shipping fast and locking down interfaces early"
+  route: REASONING
+  source: hand
+
+- id: reasoning-010
+  query: "analyze whether feature flags are helping us or just letting us avoid clean rollouts"
+  route: REASONING
+  source: hand
+
+- id: reasoning-011
+  query: "compare Redis queues against Postgres-backed jobs for a small but growing team"
+  route: REASONING
+  source: hand
+
+- id: reasoning-012
+  query: "which is more suitable for us right now: Kubernetes or something boring and managed"
+  route: REASONING
+  source: hand
+
+- id: reasoning-013
+  query: "assess the long-term cost of keeping this shared library versus splitting services cleanly"
+  route: REASONING
+  source: hand
+
+- id: reasoning-014
+  query: "design a system for rate limiting that does not become a tiny dictatorship"
+  route: REASONING
+  source: hand
+
+- id: reasoning-015
+  query: "reasons for keeping the monolith a bit longer instead of migrating because we are bored"
+  route: REASONING
+  source: hand
+
+- id: reasoning-016
+  query: "what are the implications of letting every team own its own schema conventions"
+  route: REASONING
+  source: hand
+
+- id: reasoning-017
+  query: "should I choose eventual consistency here or is the complexity not worth it"
+  route: REASONING
+  source: hand
+
+- id: reasoning-018
+  query: "compare server-sent events and websockets for a dashboard that is chatty but not mission-critical"
+  route: REASONING
+  source: hand
+
+- id: reasoning-019
+  query: "which is better for us, one big nightly batch or smaller continuous processing throughout the day"
+  route: REASONING
+  source: hand
+
+- id: reasoning-020
+  query: "weigh the advantages and disadvantages of rewriting tests before touching production code"
+  route: REASONING
+  source: hand
+
+- id: reasoning-021
+  query: "is React better than Vue for a team that changes direction every other sprint"
+  route: REASONING
+  source: hand
+
+- id: reasoning-022
+  query: "plan a database strategy for multi-region growth without getting theoretical for sport"
+  route: REASONING
+  source: hand
+
+# ── From test_routing.py — true positives ───────────────────────────────────
+- id: reasoning-023
+  query: "compare REST vs GraphQL"
+  route: REASONING
+  source: hand
+
+- id: reasoning-024
+  query: "pros and cons of microservices"
+  route: REASONING
+  source: hand
+
+- id: reasoning-025
+  query: "should I migrate from monolith to microservices"
+  route: REASONING
+  source: hand
+
+- id: reasoning-026
+  query: "should I use Kubernetes or Docker Compose for this"
+  route: REASONING
+  source: hand
+
+- id: reasoning-027
+  query: "evaluate the tradeoffs between SQL and NoSQL"
+  route: REASONING
+  source: hand
+
+- id: reasoning-028
+  query: "is PostgreSQL better than MySQL for time-series data"
+  route: REASONING
+  source: hand
+
+- id: reasoning-029
+  query: "design a scalable notification system"
+  route: REASONING
+  source: hand
+
+- id: reasoning-030
+  query: "pros and cons of remote work"
+  route: REASONING
+  source: hand
+
+- id: reasoning-031
+  query: "should I rewrite this in Rust or keep it in Python"
+  route: REASONING
+  source: hand
+
+- id: reasoning-032
+  query: "explain why microservices are hard to debug"
+  route: REASONING
+  source: hand
+
+- id: reasoning-033
+  query: "compare microservices vs monolith tradeoffs"
+  route: REASONING
+  source: hand
+
+- id: reasoning-034
+  query: "pros and cons of using Docker in production"
+  route: REASONING
+  source: hand
+
+- id: reasoning-035
+  query: "should I use MongoDB or PostgreSQL for this"
+  route: REASONING
+  source: hand
+
+# ── From test_routing.py — conflict winners ─────────────────────────────────
+- id: reasoning-036
+  query: "calculate the tradeoffs between two algorithms"
+  route: REASONING
+  source: hand
+  notes: "tradeoffs between = reasoning despite 'calculate' verb"
+
+# ── Additional hand-written cases ───────────────────────────────────────────
+- id: reasoning-037
+  query: "what are the risks of running without a CDN for a global audience"
+  route: REASONING
+  source: hand
+
+- id: reasoning-038
+  query: "should we invest in automated testing now or ship faster and add it later"
+  route: REASONING
+  source: hand
+
+- id: reasoning-039
+  query: "compare gRPC and REST for internal service communication"
+  route: REASONING
+  source: hand
+
+- id: reasoning-040
+  query: "is it worth migrating from MySQL to PostgreSQL for a mid-size SaaS product"
+  route: REASONING
+  source: hand
+
+- id: reasoning-041
+  query: "advantages and disadvantages of serverless versus containers for our workload"
+  route: REASONING
+  source: hand
+
+- id: reasoning-042
+  query: "should we build our own logging pipeline or use a managed service"
+  route: REASONING
+  source: hand
+
+- id: reasoning-043
+  query: "evaluate the decision to use a message broker versus direct API calls between services"
+  route: REASONING
+  source: hand
+
+- id: reasoning-044
+  query: "what are the trade-offs between strong typing and rapid prototyping"
+  route: REASONING
+  source: hand
+
+- id: reasoning-045
+  query: "is it better to use a relational or document database for user profiles"
+  route: REASONING
+  source: hand
+
+- id: reasoning-046
+  query: "compare the reliability of self-hosted versus cloud-managed Postgres"
+  route: REASONING
+  source: hand
+
+- id: reasoning-047
+  query: "should we prioritize horizontal or vertical scaling given our traffic patterns"
+  route: REASONING
+  source: hand
+
+- id: reasoning-048
+  query: "analyze the implications of choosing a monorepo versus multirepo for our team"
+  route: REASONING
+  source: hand
+
+- id: reasoning-049
+  query: "what is the long-term cost of using ORM versus raw SQL in a growing codebase"
+  route: REASONING
+  source: hand
+
+- id: reasoning-050
+  query: "strengths and weaknesses of event sourcing for an e-commerce platform"
+  route: REASONING
+  source: hand
+
+- id: reasoning-051
+  query: "compare Rust vs Go for systems programming"
+  route: REASONING
+  band: HIGH
+  source: hand
+
+# ── Contextual reasoning follow-ups ─────────────────────────────────────────
+- id: reasoning-ctx-001
+  query: "compare the trade-offs if we keep it boring for another year"
+  route: REASONING
+  history:
+    - role: user
+      content: "should I rewrite this service in Rust"
+    - role: assistant
+      content: "Let's weigh the decision."
+  source: hand
+
+- id: reasoning-ctx-002
+  query: "which is better if the team stays this size"
+  route: REASONING
+  history:
+    - role: user
+      content: "compare microservices versus a modular monolith"
+    - role: assistant
+      content: "Here are the key axes."
+  source: hand
+
+- id: reasoning-ctx-003
+  query: "evaluate the long-term downside more directly"
+  route: REASONING
+  history:
+    - role: user
+      content: "what are the pros and cons of moving auth in-house"
+    - role: assistant
+      content: "Here is a first take."
+  source: hand

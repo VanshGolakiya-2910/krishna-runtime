@@ -1,0 +1,294 @@
+# WEATHER route — forecasts, temperature, precipitation, clothing advice.
+
+# ── From routing_prompts.py ──────────────────────────────────────────────────
+- id: weather-001
+  query: "if I go out around 7 do you think I'll need a jacket or is it warm enough tonight?"
+  route: WEATHER
+  source: hand
+
+- id: weather-002
+  query: "how cold is it outside right now in Berlin"
+  route: WEATHER
+  source: hand
+
+- id: weather-003
+  query: "do I need an umbrella tomorrow morning or nah"
+  route: WEATHER
+  source: hand
+
+- id: weather-004
+  query: "forecast for Mumbai this weekend because my family will absolutely blame me if the picnic gets wrecked"
+  route: WEATHER
+  source: hand
+
+- id: weather-005
+  query: "is it going to snow in Chicago next week or is my cousin being dramatic"
+  route: WEATHER
+  source: hand
+
+- id: weather-006
+  query: "what's the weather in Delhi tomorrow"
+  route: WEATHER
+  source: hand
+
+- id: weather-007
+  query: "weather in Paris"
+  route: WEATHER
+  source: hand
+
+- id: weather-008
+  query: "will it rain on Friday in Pune"
+  route: WEATHER
+  source: hand
+
+- id: weather-009
+  query: "what is the temperature outside right now"
+  route: WEATHER
+  source: hand
+
+- id: weather-010
+  query: "how hot is it outside today in Phoenix"
+  route: WEATHER
+  source: hand
+
+- id: weather-011
+  query: "do I need a coat tomorrow morning in London"
+  route: WEATHER
+  source: hand
+
+- id: weather-012
+  query: "rain forecast for Monday in Bengaluru"
+  route: WEATHER
+  source: hand
+
+- id: weather-013
+  query: "is it going to be cloudy today in Tokyo"
+  route: WEATHER
+  source: hand
+
+- id: weather-014
+  query: "forecast for this week in Jaipur"
+  route: WEATHER
+  source: hand
+
+- id: weather-015
+  query: "what's the weather in delhi tmrw lol i cannot tell if it is jacket season yet"
+  route: WEATHER
+  source: hand
+
+- id: weather-016
+  query: "should I bring sunscreen this afternoon in Goa"
+  route: WEATHER
+  source: hand
+
+- id: weather-017
+  query: "how chilly is it outside in Toronto tonight"
+  route: WEATHER
+  source: hand
+
+- id: weather-018
+  query: "storm warning for the coast today or are we fine"
+  route: WEATHER
+  source: hand
+
+- id: weather-019
+  query: "will I need boots tomorrow if I am walking to work in Boston"
+  route: WEATHER
+  source: hand
+
+- id: weather-020
+  query: "snow forecast for Denver this weekend"
+  route: WEATHER
+  source: hand
+
+- id: weather-021
+  query: "what is the weather forecast for London today"
+  route: WEATHER
+  source: hand
+
+- id: weather-022
+  query: "humidity in Singapore right now"
+  route: WEATHER
+  source: hand
+
+# ── From test_routing.py — true positives ───────────────────────────────────
+- id: weather-023
+  query: "what is the weather tomorrow in Mumbai"
+  route: WEATHER
+  source: hand
+
+- id: weather-024
+  query: "what's the weather today"
+  route: WEATHER
+  source: hand
+
+- id: weather-025
+  query: "will it snow this weekend"
+  route: WEATHER
+  source: hand
+
+- id: weather-026
+  query: "forecast for this week"
+  route: WEATHER
+  source: hand
+
+- id: weather-027
+  query: "how hot is it outside today"
+  route: WEATHER
+  source: hand
+
+- id: weather-028
+  query: "do I need a jacket tomorrow"
+  route: WEATHER
+  source: hand
+
+- id: weather-029
+  query: "rain forecast for Monday"
+  route: WEATHER
+  source: hand
+
+- id: weather-030
+  query: "is it going to snow tomorrow"
+  route: WEATHER
+  source: hand
+
+- id: weather-031
+  query: "how cold is it today outside"
+  route: WEATHER
+  source: hand
+
+- id: weather-032
+  query: "weather news today"
+  route: WEATHER
+  source: hand
+  notes: "weather intent > generic search"
+
+- id: weather-033
+  query: "latest weather forecast for London"
+  route: WEATHER
+  source: hand
+  notes: "latest+forecast = weather not news"
+
+- id: weather-034
+  query: "current wind speed in Chicago"
+  route: WEATHER
+  source: hand
+
+- id: weather-035
+  query: "is there a storm warning for the coast"
+  route: WEATHER
+  source: hand
+
+- id: weather-036
+  query: "weather in Tokyo tomorrow"
+  route: WEATHER
+  source: hand
+
+- id: weather-037
+  query: "WHAT IS THE WEATHER IN LONDON TODAY"
+  route: WEATHER
+  source: hand
+  notes: "all-caps handled by lowercasing"
+
+# ── Additional hand-written cases ───────────────────────────────────────────
+- id: weather-038
+  query: "will it be sunny this afternoon in Sydney"
+  route: WEATHER
+  source: hand
+
+- id: weather-039
+  query: "what's the forecast for the next three days in Amsterdam"
+  route: WEATHER
+  source: hand
+
+- id: weather-040
+  query: "is it raining right now in Seattle"
+  route: WEATHER
+  source: hand
+
+- id: weather-041
+  query: "temperature in Dubai this week"
+  route: WEATHER
+  source: hand
+
+- id: weather-042
+  query: "wind conditions for sailing this weekend in San Francisco"
+  route: WEATHER
+  source: hand
+
+- id: weather-043
+  query: "should I pack warm clothes for my trip to Oslo next week"
+  route: WEATHER
+  source: hand
+
+- id: weather-044
+  query: "what's the UV index today in Miami"
+  route: WEATHER
+  source: hand
+
+- id: weather-045
+  query: "any thunderstorms expected tonight in Dallas"
+  route: WEATHER
+  source: hand
+
+- id: weather-046
+  query: "how windy is it going to be tomorrow in Cape Town"
+  route: WEATHER
+  source: hand
+
+- id: weather-047
+  query: "will the rain stop by evening in Manila"
+  route: WEATHER
+  source: hand
+
+- id: weather-048
+  query: "is it safe to hike tomorrow given the weather in the Rockies"
+  route: WEATHER
+  source: hand
+
+- id: weather-049
+  query: "what's the overnight low temperature in Moscow"
+  route: WEATHER
+  source: hand
+
+- id: weather-050
+  query: "check the weather for my flight to Barcelona on Thursday"
+  route: WEATHER
+  source: hand
+
+# ── Contextual weather follow-ups ───────────────────────────────────────────
+- id: weather-ctx-001
+  query: "what's the weather tomorrow night there"
+  route: WEATHER
+  history:
+    - role: user
+      content: "what's the weather in Pune today"
+    - role: assistant
+      content: "It's warm and partly cloudy."
+  source: hand
+
+- id: weather-ctx-002
+  query: "do I need a jacket there tomorrow too"
+  route: WEATHER
+  history:
+    - role: user
+      content: "forecast for Berlin this evening"
+    - role: assistant
+      content: "Cool and breezy."
+  source: hand
+
+- id: weather-ctx-003
+  query: "rain on Sunday as well"
+  route: WEATHER
+  history:
+    - role: user
+      content: "will it rain in Mumbai on Saturday"
+    - role: assistant
+      content: "Looks likely."
+  source: hand
+
+- id: weather-ctx-004
+  query: "do I need a jacket tonight in Amsterdam or no"
+  route: WEATHER
+  source: hand
+  notes: "implicit weather — clothing advice + location + time"
