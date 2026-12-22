@@ -137,6 +137,11 @@ class LabelRequest(BaseModel):
     route: str
 
 
+def _history(h) -> list[dict]:
+    """Corpus shape: [{role, content}]. Traces logged before 2026-12-22 stored plain strings."""
+    return [x if isinstance(x, dict) else {"role": "user", "content": str(x)} for x in (h or [])]
+
+
 def _find_trace(trace_id: str) -> dict | None:
     d = get_buffer().get(trace_id)
     if d is None and settings.TRACE_LOG_PATH:
@@ -178,7 +183,7 @@ async def label(req: LabelRequest):
         "predicted": t.get("final_route"), "confidence": round(float(t.get("confidence_score") or 0), 3),
     }
     if t.get("history"):
-        entry["history"] = t["history"]
+        entry["history"] = _history(t["history"])
     out = await asyncio.to_thread(_write_label, entry)
     log.info("dashboard: labelled %s as %s (router said %s)", entry["id"], route, entry["predicted"])
     return {"ok": True, "file": str(out), "entry_id": entry["id"]}

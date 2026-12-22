@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from config.settings import settings
-from devtools.eval_data import SPLITS, assign_splits, find_leaks, load_prototypes
+from devtools.eval_data import SPLITS, assign_splits, find_leaks, is_real, load_prototypes
 from router.router import classify
 from tests.helpers import build_chat_body
 
@@ -52,6 +52,32 @@ def _write_markdown(report: dict) -> None:
         lines.append("|------------|---|-----------|----------|")
         for b in report["calibration"]["bins"]:
             lines.append(f"| {b['bin']} | {b['count']} | {b['mean_conf']:.3f} | {b['accuracy']:.1%} |")
+        lines.append("")
+
+    real = report.get("real") or {}
+    lines.append("## Real queries (source: observed) — phase 5 scoreboard\n")
+    if not real.get("count"):
+        lines.append("_None yet. Label some: `devtools.label import` / `import-traces`, or the dashboard buttons._\n")
+    else:
+        lines.append("Report real-test; real-dev is for tuning. Small N means wide error bars.\n")
+        lines.append("| Split | Accuracy | N | MEDIUM/LOW acc (N) | GENERAL recall |")
+        lines.append("|-------|----------|---|--------------------|----------------|")
+        for name, m in {**real["splits"], "all": real["all"]}.items():
+            if not m["overall"]["total"]:
+                continue
+            unsure = m.get("unsure") or {}
+            ug = m["per_route"].get("GENERAL", {}).get("recall")
+            lines.append(
+                f"| real-{name} | {m['overall']['accuracy']:.1%} | {m['overall']['total']} | "
+                + (f"{unsure['accuracy']:.1%} ({unsure['count']})" if unsure.get("count") else "—")
+                + f" | {'—' if ug is None else f'{ug:.3f}'} |"
+            )
+        if real.get("misroutes"):
+            lines.append("\n| Real misroute | Split | Expected | Actual | Conf |")
+            lines.append("|---|---|---|---|---|")
+            for m in real["misroutes"]:
+                q = m["query"][:60].replace("|", "\\|")
+                lines.append(f"| {q} | {m['split']} | {m['expected']} | {m['actual']} | {m['confidence']:.3f} |")
         lines.append("")
 
     lines.append("## Per-route metrics\n")
@@ -149,8 +175,12 @@ def _metrics(results: list[dict]) -> dict:
         "high_band_coverage": round(len(high_band) / total, 4) if total else 0.0,
     }
 
+    unsure = [r for r in results if r["actual_band"] in ("MEDIUM", "LOW")]
+
     return {
         "overall": {"accuracy": round(correct / total, 4) if total else 0, "correct": correct, "total": total},
+        "unsure": {"accuracy": round(sum(r["correct"] for r in unsure) / len(unsure), 4) if unsure else None,
+                   "count": len(unsure)},
         "per_route": per_route,
         "per_actual_band": per_actual_band,
         "calibration": {"bins": calibration, "ece": round(ece, 4)},
@@ -171,6 +201,7 @@ async def test_routing_accuracy(corpus: list[dict]) -> None:
         results.append({
             "id": entry["id"],
             "split": splits[entry["id"]],
+            "real": is_real(entry),
             "query": entry["query"][:80],
             "expected_route": entry["route"],
             "actual_route": plan.route,
@@ -212,6 +243,16 @@ async def test_routing_accuracy(corpus: list[dict]) -> None:
         **all_metrics,
         "per_band": per_band,
         "splits": {s: _metrics([r for r in results if r["split"] == s]) for s in SPLITS},
+        "real": {
+            "count": sum(r["real"] for r in results),
+            "all": _metrics([r for r in results if r["real"]]),
+            "splits": {s: _metrics([r for r in results if r["real"] and r["split"] == s]) for s in SPLITS},
+            "misroutes": [
+                {"id": r["id"], "split": r["split"], "query": r["query"], "expected": r["expected_route"],
+                 "actual": r["actual_route"], "confidence": r["confidence"]}
+                for r in results if r["real"] and not r["correct"]
+            ],
+        },
         "confusion": confusion,
         "misroutes": [
             {

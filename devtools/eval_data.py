@@ -8,6 +8,9 @@ Split rules
   reshuffles existing ones), no split file to maintain.
 - Entries that duplicate or near-duplicate a prototype phrase are *leaked*: the router has
   effectively seen them. They're forced into `train` so they can't inflate dev/test.
+- Real queries (`source: observed`, from devtools.label / the dashboard) are split by the
+  same rule and also reported on their own (real-train / real-dev / real-test). Real-test is
+  the main scoreboard (phase 5); like test, it is never used for any decision.
 
     uv run python -m devtools.eval_data            # split sizes + leakage report
 """
@@ -35,6 +38,11 @@ def load_corpus() -> list[dict]:
         with f.open() as fh:
             entries.extend(yaml.safe_load(fh) or [])
     return entries
+
+
+def is_real(entry: dict) -> bool:
+    """A real user query (labelled from chats), as opposed to hand-written or generated."""
+    return entry.get("source") == "observed"
 
 
 def load_prototypes() -> dict[str, list[str]]:
@@ -156,6 +164,9 @@ def main() -> int:
         print(f"  {route:<10} " + " ".join(f"{c[s]:>6}" for s in SPLITS))
     total = Counter(splits.values())
     print(f"  {'TOTAL':<10} " + " ".join(f"{total[s]:>6}" for s in SPLITS))
+    real = Counter(splits[e["id"]] for e in corpus if is_real(e))
+    print(f"  {'REAL':<10} " + " ".join(f"{real[s]:>6}" for s in SPLITS)
+          + "   (source: observed — phase 5 target: 300+)")
     for eid, why in list(leaks.items())[:10]:
         print(f"  leak: {eid:<32} {why}")
     return 0

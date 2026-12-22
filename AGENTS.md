@@ -52,6 +52,7 @@ KRISHNA_PROFILE=laptop-cpu uv run uvicorn main:app --port 11435     # run agains
 uv run python -m devtools.chat ["one-shot message"]                 # terminal chat through a running Krishna
 # dashboard (dev profiles): http://localhost:11435/api/krishna/dashboard
 uv run python -m devtools.label import chat-export.json             # real Open WebUI chats → pending labels (gitignored)
+uv run python -m devtools.label import-traces                       # chats sent through local Krishna (logs/traces.ndjson) → pending labels
 uv run python -m devtools.label accept tests/eval/labelling/pending-<date>.yaml   # reviewed → corpus/observed.yaml
 ```
 
@@ -257,6 +258,7 @@ Fires on GENERAL and REASONING only. Buffers first ~800 chars of stream, scans f
 - **Stable hash split** of each corpus entry id: 60% train / 20% dev / 20% test. Adding entries never reshuffles existing ones.
 - **Leakage guard:** entries that duplicate or near-duplicate (cosine ≥ 0.95) a `config/prototypes.yaml` phrase are forced into train. Exact and near-duplicate corpus entries are grouped so twins always share a split.
 - **Use of splits:** train (+ prototypes) fits weights; dev chooses hyperparameters, calibration temperature and band thresholds; **test is only ever reported**. Never tune on test.
+- **Real queries** (`source: observed`, accepted via `devtools.label`) follow the same split and are also reported on their own as real-train / real-dev / real-test in `tests/eval/reports/latest.md`. Real-test is the main routing scoreboard (phase 5); the synthetic test split is the regression gate.
 
 ```bash
 uv run python -m devtools.eval_data                       # split sizes + leakage report

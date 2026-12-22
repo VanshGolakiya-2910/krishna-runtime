@@ -87,14 +87,14 @@ def test_page_and_traces_endpoint(env):
 
 def test_label_writes_accept_compatible_entry(env):
     _, buf, tmp = env
-    d = add(buf, history=["earlier question"])
+    d = add(buf, history=["earlier question"])          # old string form → normalised
     c = TestClient(app())
     r = c.post("/api/krishna/dashboard/label", json={"id": d["id"], "route": "search"})
     assert r.status_code == 200
     entries = yaml.safe_load((tmp / "labelling" / "pending-dashboard.yaml").read_text())
     e = entries[0]
     assert e["route"] == "SEARCH" and e["predicted"] == "MATH" and e["reviewed"] is True
-    assert e["id"].startswith("observed-") and e["history"] == ["earlier question"]
+    assert e["id"].startswith("observed-") and e["history"] == [{"role": "user", "content": "earlier question"}]
     # relabel the same query → replaced, not duplicated
     c.post("/api/krishna/dashboard/label", json={"id": d["id"], "route": "REASONING"})
     entries = yaml.safe_load((tmp / "labelling" / "pending-dashboard.yaml").read_text())
@@ -141,7 +141,8 @@ def test_full_query_only_kept_when_enabled(monkeypatch):
 
     body = {"messages": [{"role": "user", "content": "first"}, {"role": "assistant", "content": "ok"},
                          {"role": "user", "content": "hello there friend"}]}
-    assert router_mod._previous_user_turns(body) == ["first"]
+    assert router_mod._previous_turns(body) == [{"role": "user", "content": "first"},
+                                                {"role": "assistant", "content": "ok"}]
     monkeypatch.setattr(settings, "DASHBOARD_ENABLED", False)
     plan = asyncio.run(router_mod.classify(body))
     assert plan._trace_dict is None or plan._trace_dict.get("query") is None

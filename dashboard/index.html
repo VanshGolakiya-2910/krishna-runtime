@@ -353,7 +353,7 @@ function openDrawer(id) {
   $("#dTitle").innerHTML = `${routeTag(t.final_route)} <span class="band">${esc(t.confidence_band)} · ${(t.confidence_score||0).toFixed(3)} · ${esc(t.method)}</span>`;
   $("#dBody").innerHTML = `
     <section><h3>Query</h3>
-      ${(t.history || []).map(h => `<div class="query-box muted" style="margin-bottom:6px">${esc(h)}</div>`).join("")}
+      ${(t.history || []).map(h => `<div class="query-box muted" style="margin-bottom:6px">${typeof h === "string" ? esc(h) : `<b>${esc(h.role)}:</b> ${esc(h.content)}`}</div>`).join("")}
       <div class="query-box">${esc(t.query || t.query_preview)}</div>
       ${t.query ? "" : `<div class="muted" style="margin-top:6px">Only the 80-char preview was recorded (DASHBOARD_ENABLED was off).</div>`}
     </section>

@@ -79,15 +79,23 @@ def _resolve_model(route: str, band: str) -> str:
     return getattr(settings, model_key, model_key)
 
 
-def _previous_user_turns(body: dict, n: int = 2) -> list[str]:
-    users = []
+def _previous_turns(body: dict, n: int = 2) -> list[dict]:
+    """The n messages before the latest user turn, as {role, content} — the same shape
+    and cut (last 2, 500 chars) as devtools.label import, so dashboard labels and chat
+    export labels produce identical corpus entries."""
+    msgs = []
     for m in body.get("messages") or []:
-        if m.get("role") == "user":
-            c = m.get("content", "")
-            if isinstance(c, list):
-                c = " ".join(p.get("text", "") for p in c if isinstance(p, dict))
-            users.append(str(c)[:500])
-    return users[:-1][-n:]
+        if m.get("role") not in ("user", "assistant"):
+            continue
+        c = m.get("content", "")
+        if isinstance(c, list):
+            c = " ".join(p.get("text", "") for p in c if isinstance(p, dict))
+        c = str(c).strip()
+        if c:
+            msgs.append({"role": m["role"], "content": c[:500]})
+    if msgs and msgs[-1]["role"] == "user":
+        msgs = msgs[:-1]
+    return msgs[-n:]
 
 
 async def classify(body: dict) -> ExecutionPlan:
@@ -99,7 +107,7 @@ async def classify(body: dict) -> ExecutionPlan:
     ctx = preprocess(body, trace)
     if settings.DASHBOARD_ENABLED:          # dev only: full text so the dashboard can label it
         trace.query = ctx.raw_text[:4000]
-        trace.history = _previous_user_turns(body)
+        trace.history = _previous_turns(body)
 
     if not ctx.cleaned_text:
         plan, trace_dict = _make_plan("GENERAL", 1.0, "HIGH", "deterministic", trace, start, scores={})
