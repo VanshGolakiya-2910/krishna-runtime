@@ -1,0 +1,60 @@
+# Live need = weather: weather/forecast/rain/temperature/wind/humidity/AQI-style questions for a
+# place or a day, including "do I need an umbrella/jacket". Task is usually GENERAL.
+task: GENERAL
+items:
+  - {q: "weather in pune today", l: weather}
+  - {q: "will it rain in mumbai tomorrow", l: weather}
+  - {q: "temperature in delhi right now", l: weather}
+  - {q: "how hot will it be in ahmedabad this afternoon", l: weather}
+  - {q: "is it going to be windy in goa this weekend", l: weather}
+  - {q: "forecast for bangalore for the next 3 days", l: weather}
+  - {q: "humidity in chennai today", l: weather}
+  - {q: "is it snowing in manali", l: weather}
+  - {q: "will there be a thunderstorm in kolkata tonight", l: weather}
+  - {q: "what's the weather like in london right now", l: weather}
+  - {q: "weather in new york this week", l: weather}
+  - {q: "how cold does it get in shimla tonight", l: weather}
+  - {q: "is it foggy in delhi this morning, my flight is at 7", l: weather}
+  - {q: "chances of rain in hyderabad on saturday", l: weather}
+  - {q: "is there a cyclone warning for odisha", l: weather}
+  - {q: "uv index in jaipur today", l: weather}
+  - {q: "sunrise time in surat tomorrow and will it be cloudy", l: weather}
+  - {q: "what's the weather going to be in dubai next week", l: weather}
+  - {q: "how's the weather in my city vadodara", l: weather}
+  - {q: "is it raining in kochi now", l: weather}
+  # umbrella / clothing / plans
+  - {q: "do i need an umbrella in bangalore today", l: weather}
+  - {q: "should i carry a jacket to shimla tomorrow", l: weather}
+  - {q: "is it a good day for a picnic in lonavala", l: weather}
+  - {q: "can i dry clothes outside today in surat", l: weather}
+  - {q: "will it be too hot to go for a run at 7am in nagpur", l: weather}
+  - {q: "is it safe to drive to mahabaleshwar today with the rain", l: weather}
+  - {q: "what should i wear in delhi tomorrow", l: weather}
+  - {q: "good weather for cycling in pune this evening?", l: weather}
+  - {q: "should i water the garden today or will it rain in indore", l: weather}
+  - {q: "is it beach weather in goa on friday", l: weather}
+  # terse / typos / casual
+  - {q: "weather?", l: weather}
+  - {q: "rain today?", l: weather}
+  - {q: "temp in surat", l: weather}
+  - {q: "mumbai weather", l: weather}
+  - {q: "wether tomorow ahmedabad", l: weather}
+  - {q: "hot outside?", l: weather}
+  - {q: "is it cold in ooty rn", l: weather}
+  - {q: "forecast pls", l: weather}
+  - {q: "jacket or no jacket in bangalore tonight", l: weather}
+  # weather with numbers / dates
+  - {q: "weather in jaipur on 26 january", l: weather}
+  - {q: "will it be above 40 degrees in delhi tomorrow", l: weather}
+  - {q: "rain forecast for the next 7 days in kerala", l: weather}
+  - {q: "what will the temperature be at 6pm in pune", l: weather}
+  - {q: "is it going to drop below 10 degrees in chandigarh this week", l: weather}
+
+  # ── other tasks that need the weather ───────────────────────────────────
+  - {q: "write a short poem about tomorrow's weather in mumbai", t: CREATIVE, l: weather}
+  - {q: "write a cheerful good morning message for my team that mentions today's weather in pune", t: CREATIVE, l: weather}
+  - {q: "should i postpone the trek to rajmachi given this week's forecast, think it through", t: REASONING, l: weather}
+  - {q: "outdoor wedding in udaipur on saturday or move it indoors? check the forecast and weigh it", t: REASONING, l: weather}
+  - {q: "is it better to drive or take the train to goa tomorrow considering the rain", t: REASONING, l: weather}
+  - {q: "convert today's temperature in new york from fahrenheit to celsius", t: MATH, l: weather}
+  - {q: "how many degrees warmer is delhi than shimla right now", t: MATH, l: weather}

@@ -1,0 +1,144 @@
+# Live need = web: the answer depends on information that changes, is recent, must be looked up,
+# or is on a page the user linked. Task is independent (most are GENERAL; see t: overrides).
+task: GENERAL
+items:
+  # news / current events
+  - {q: "what's happening in the news today", l: web}
+  - {q: "any updates on the chandrayaan mission this week", l: web}
+  - {q: "latest news about the stock market crash", l: web}
+  - {q: "what did the RBI announce in the last policy meeting", l: web}
+  - {q: "is there a bharat bandh tomorrow", l: web}
+  - {q: "what's the latest on the israel ceasefire talks", l: web}
+  - {q: "top headlines in tech right now", l: web}
+  - {q: "did the budget change income tax slabs this year", l: web}
+  - {q: "what happened at the g20 summit this year", l: web}
+  - {q: "news about the flood situation in assam", l: web}
+  - {q: "why is everyone talking about that openai announcement", l: web}
+  - {q: "who died recently in bollywood", l: web}
+  # sports results / schedules
+  - {q: "who won the india vs australia match yesterday", l: web}
+  - {q: "ipl points table right now", l: web}
+  - {q: "when is the next india test match", l: web}
+  - {q: "did real madrid win last night", l: web}
+  - {q: "f1 standings after the last race", l: web}
+  - {q: "who won wimbledon this year", l: web}
+  - {q: "score of the ongoing cricket match", l: web}
+  - {q: "when does the world cup start and where", l: web}
+  - {q: "who is leading the pro kabaddi league", l: web}
+  - {q: "result of the chess world championship", l: web}
+  # prices / markets / rates
+  - {q: "gold rate in surat today", l: web}
+  - {q: "current price of bitcoin in inr", l: web}
+  - {q: "petrol price in ahmedabad", l: web}
+  - {q: "usd to inr rate right now", l: web}
+  - {q: "nifty 50 today", l: web}
+  - {q: "how much does the macbook air m4 cost in india", l: web}
+  - {q: "price of an rtx 5070 right now", l: web}
+  - {q: "tata motors share price", l: web}
+  - {q: "is the onion price still high this month", l: web}
+  - {q: "cheapest flights from mumbai to delhi next weekend", l: web}
+  - {q: "current home loan interest rates at sbi", l: web}
+  - {q: "how much is a jio recharge for 84 days now", l: web}
+  # releases / versions / product status
+  - {q: "latest version of python", l: web}
+  - {q: "has ollama released a new version this month", l: web}
+  - {q: "when is the next iphone launching", l: web}
+  - {q: "is gta 6 out yet", l: web}
+  - {q: "what's new in the latest android update", l: web}
+  - {q: "did netflix raise prices again", l: web}
+  - {q: "new movies releasing this friday", l: web}
+  - {q: "is chatgpt down right now", l: web}
+  - {q: "is github having an outage", l: web}
+  - {q: "what are the reviews saying about the new pixel phone", l: web}
+  - {q: "which llms are the best open models right now", l: web}
+  # current office holders / changing facts
+  - {q: "who is the current cm of maharashtra", l: web}
+  - {q: "who is the ceo of twitter now", l: web}
+  - {q: "who is the current chief justice of india", l: web}
+  - {q: "population of india right now", l: web}
+  - {q: "who holds the record for the fastest 100m currently", l: web}
+  - {q: "who is the richest person in the world today", l: web}
+  - {q: "how many subscribers does mrbeast have", l: web}
+  # schedules / availability / local
+  - {q: "is the dmart in vesu open on sunday", l: web}
+  - {q: "train timings from surat to mumbai tomorrow morning", l: web}
+  - {q: "last date to file income tax return this year", l: web}
+  - {q: "upcoming bank holidays this month in gujarat", l: web}
+  - {q: "when is diwali this year", l: web}
+  - {q: "concerts in bangalore this weekend", l: web}
+  - {q: "is the vande bharat to goa running", l: web}
+  - {q: "visa on arrival rules for indians in thailand now", l: web}
+  # explicit search requests
+  - {q: "search the web for the best budget mechanical keyboards", l: web}
+  - {q: "look up reviews of the oneplus 13", l: web}
+  - {q: "google how to get a learner's licence in gujarat", l: web}
+  - {q: "can you find recent research on intermittent fasting", l: web}
+  - {q: "find me a good dentist near adajan", l: web}
+  - {q: "search: symptoms of the new covid variant", l: web}
+  - {q: "look up what time the moon rises tonight", l: web}
+  # reading a link the user gave
+  - {q: "summarize this article https://www.example.com/news/elections-2026", l: web}
+  - {q: "what's this page about? https://example.org/about", l: web}
+  - {q: "read https://blog.example.dev/post/rust-async and give me the main points", l: web}
+  - {q: "is this product legit https://shop.example.in/item/12345", l: web}
+  - {q: "tl;dr https://www.example.com/report.pdf", l: web}
+  - {q: "can you check what this link says https://example.net/policy", l: web}
+  - {q: "explain the key arguments in https://essays.example.com/attention", l: web}
+  # casual / terse / typos
+  - {q: "who won last nite", l: web}
+  - {q: "btc price", l: web}
+  - {q: "news?", l: web}
+  - {q: "latest on the strike", l: web}
+  - {q: "sensex today?", l: web}
+  - {q: "any new marvel movie out", l: web}
+  - {q: "whats trending on twitter", l: web}
+  - {q: "is the flight AI 101 delayed", l: web}
+  # recent years / dates make it live
+  - {q: "who won the 2026 ballon d'or", l: web}
+  - {q: "what were the biggest tech layoffs of 2026", l: web}
+  - {q: "best phones released in 2026 under 30k", l: web}
+  - {q: "oscar winners this year", l: web}
+  - {q: "what happened on 15 december in parliament", l: web}
+
+  # ── other tasks that need live info ─────────────────────────────────────
+  # CODING + web: code that depends on current versions/APIs/docs
+  - {q: "what's new in python 3.14 and show me an example of the new syntax", t: CODING, l: web}
+  - {q: "latest version of react router, how do i set up routes with it", t: CODING, l: web}
+  - {q: "is the openai python sdk still using client.chat.completions or did it change", t: CODING, l: web}
+  - {q: "what's the current recommended way to set up a next.js app, the docs changed again", t: CODING, l: web}
+  - {q: "write code using the newest pandas features from the latest release", t: CODING, l: web}
+  - {q: "is there a known bug in fastapi's latest release with lifespan events", t: CODING, l: web}
+  - {q: "check the docs at https://docs.example.dev/api/v2 and write a python client for the users endpoint", t: CODING, l: web}
+  - {q: "which version of node is lts right now and how do i install it with nvm", t: CODING, l: web}
+  - {q: "did github change the actions cache action recently, my workflow broke today", t: CODING, l: web}
+  - {q: "is log4j still vulnerable in the latest version, what should my pom use", t: CODING, l: web}
+  - {q: "look up the stripe api's current webhook signature scheme and write a verifier", t: CODING, l: web}
+  - {q: "what's the newest ollama api for structured outputs, show me a curl example", t: CODING, l: web}
+  - {q: "read the readme at https://github.com/example/tool and tell me how to configure it in docker compose", t: CODING, l: web}
+  - {q: "is pydantic v3 out yet and will my v2 models break", t: CODING, l: web}
+  # MATH + web: the calculation needs a current number
+  - {q: "convert 250 usd to inr at today's rate", t: MATH, l: web}
+  - {q: "how many grams of gold can i buy with 1 lakh at today's price", t: MATH, l: web}
+  - {q: "if i bought 10 shares of infosys last year at 1400, what's my profit at today's price", t: MATH, l: web}
+  - {q: "what's 18% of the current iphone 16 price in india", t: MATH, l: web}
+  - {q: "calculate my emi on 30 lakh at sbi's current home loan rate for 20 years", t: MATH, l: web}
+  - {q: "how much petrol money for a 400 km trip at today's petrol price in pune, car does 15 kmpl", t: MATH, l: web}
+  - {q: "what's 0.05 btc worth in rupees right now", t: MATH, l: web}
+  - {q: "convert 500 euros to rupees and add a 3% card fee", t: MATH, l: web}
+  - {q: "how many days until the next ipl final", t: MATH, l: web}
+  # REASONING + web: a decision that depends on current facts
+  - {q: "should i buy the pixel 9 or wait for the next one, check if a launch is coming soon", t: REASONING, l: web}
+  - {q: "is now a good time to buy gold given the recent prices, think it through", t: REASONING, l: web}
+  - {q: "fixed deposit or debt fund right now with current interest rates, weigh it", t: REASONING, l: web}
+  - {q: "should i book flights now or wait, look at current fares to goa for december", t: REASONING, l: web}
+  - {q: "compare the latest macbook air and the newest dell xps for a developer, reason about which to buy", t: REASONING, l: web}
+  - {q: "given this year's placement trends, should i pick cse or ece", t: REASONING, l: web}
+  - {q: "is it a good time to switch from jio to airtel with the new plans, weigh the options", t: REASONING, l: web}
+  - {q: "should we move our app to the new aws region in mumbai, check what's available there now", t: REASONING, l: web}
+  # CREATIVE + web: writing about something current
+  - {q: "write a funny poem about yesterday's india pakistan match", t: CREATIVE, l: web}
+  - {q: "write a linkedin post about this week's big ai announcement", t: CREATIVE, l: web}
+  - {q: "write a rap about the latest iphone launch", t: CREATIVE, l: web}
+  - {q: "a short satirical news piece about today's traffic jam in bangalore, base it on the real news", t: CREATIVE, l: web}
+  - {q: "write a toast for our team that mentions who won the world cup this year", t: CREATIVE, l: web}
+  - {q: "write an instagram caption about this year's diwali date and vibes", t: CREATIVE, l: web}

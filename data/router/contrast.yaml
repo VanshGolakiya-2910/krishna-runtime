@@ -1,0 +1,105 @@
+# Contrast sets: near-identical topics, different labels — what the error analysis said the
+# router confuses (REASONING↔CODING, GENERAL↔REASONING, GENERAL↔SEARCH on years/numbers,
+# CREATIVE↔GENERAL on rewriting vs summarising, URLs across tasks). Plus extra REASONING.
+task: GENERAL
+items:
+  # design trade-off (REASONING) vs implement it (CODING)
+  - {q: "redis or postgres for storing user sessions, which fits a small app better and why", t: REASONING}
+  - {q: "write the code to store user sessions in redis with a 30 minute expiry", t: CODING}
+  - {q: "should our mobile app talk to the database directly or go through an api, think through security and cost", t: REASONING}
+  - {q: "write a minimal express api that sits between the app and the database", t: CODING}
+  - {q: "s3 only, or a db record for every upload too? what are we trading off", t: REASONING}
+  - {q: "write the python that uploads a file to s3 and inserts a row with its key and size", t: CODING}
+  - {q: "is it worth adding a message queue for 200 emails a day or is a loop fine, reason about it", t: REASONING}
+  - {q: "write a celery task that sends an email and retries on failure", t: CODING}
+  - {q: "graphql or rest for a dashboard with 5 screens and one backend dev, weigh it", t: REASONING}
+  - {q: "convert this rest endpoint to a graphql resolver: GET /users/:id returns name and email", t: CODING}
+  - {q: "should i write tests first or ship the prototype and test later, given a demo in 10 days", t: REASONING}
+  - {q: "write pytest tests for a function that validates indian pan numbers", t: CODING}
+  - {q: "vertical or horizontal scaling for a postgres that's at 80% cpu, what would you consider", t: REASONING}
+  - {q: "give me the postgres config changes to use more memory on a 16gb box", t: CODING}
+  - {q: "we have one flaky test that fails 1 in 20 runs, fix it now or quarantine it, how should i decide", t: REASONING}
+  - {q: "this test is flaky because it depends on dict order, fix it: assert list(d.keys()) == ['a','b']", t: CODING}
+  # trivial preference (GENERAL) vs weighed decision (REASONING)
+  - "what should i watch tonight"
+  - {q: "should i spend my weekend learning a course or resting, i've been burnt out for a month, weigh it honestly", t: REASONING}
+  - "what's a good gift for a 10 year old"
+  - {q: "my budget is 3k for gifts for 6 cousins of different ages, how do i split it so nobody feels left out", t: REASONING}
+  - "tea or coffee in the morning"
+  - {q: "i drink 4 coffees a day and sleep badly, should i cut down gradually or quit at once, think it through", t: REASONING}
+  - "is mumbai a nice city"
+  - {q: "mumbai or pune for my first job given rent, commute and that i don't know anyone in either, reason it out", t: REASONING}
+  - "what laptop brands are good"
+  - {q: "for a 70k budget, is it smarter to get a better cpu or more ram for android development, weigh it", t: REASONING}
+  - "how do people choose a career"
+  - {q: "i like biology and coding, should i pick bioinformatics or straight cs for my masters, help me decide", t: REASONING}
+  # faithful summary/translation (GENERAL) vs stylised rewrite (CREATIVE)
+  - "summarise this in two lines: The library will close early on Friday due to maintenance. Members can return books at the drop box."
+  - {q: "rewrite this as a funny notice for the office board: the library will close early on friday", t: CREATIVE}
+  - "translate to english: kal subah meeting hai"
+  - {q: "turn 'the meeting is tomorrow morning' into a dramatic movie trailer line", t: CREATIVE}
+  - "what's the main point of this paragraph: Exercise improves mood by releasing endorphins and reducing stress hormones."
+  - {q: "write a catchy instagram post from this: exercise improves mood by releasing endorphins", t: CREATIVE}
+  - "correct the spelling: recieve, seperate, definately"
+  - {q: "write a short poem using the words receive, separate and definitely", t: CREATIVE}
+  # years and numbers: history (none) vs recent (web) vs maths
+  - "what happened in 1991 that changed india's economy"
+  - {q: "what happened in the indian economy this quarter", l: web}
+  - {q: "india's gdp grew 6.5% last year, if it keeps that up how big is it in 10 years starting from 3.9 trillion", t: MATH}
+  - "who won the 1983 cricket world cup"
+  - {q: "who won the cricket world cup this year", l: web}
+  - "how many people lived in india in 1951"
+  - {q: "how many people live in india now", l: web}
+  - {q: "if india's population grows 0.8% a year from 1.43 billion, what is it in 5 years", t: MATH}
+  - "what was the price of gold in the 1990s roughly, historically speaking"
+  - {q: "what's the price of gold today", l: web}
+  - "when did the first iphone come out"
+  - {q: "when is the next iphone coming out", l: web}
+  - "how many world cups has brazil won historically"
+  - {q: "how many goals has messi scored this season", l: web}
+  - "what does 'Q3' mean in company results"
+  - {q: "how did infosys do in its latest quarterly results", l: web}
+  - "what is a 52 week high in stocks"
+  - {q: "what's reliance's 52 week high right now", l: web}
+  # weather words: lookup vs not
+  - "why do clouds float"
+  - {q: "is it cloudy in pune right now", l: weather}
+  - "how do weather forecasts work"
+  - {q: "what's the forecast for surat this week", l: weather}
+  - "what is humidity and why does it feel hotter"
+  - {q: "how humid is it in chennai today", l: weather}
+  - "what should i keep in an emergency kit for floods"
+  - {q: "is there a flood alert in assam right now", l: web}
+  # URLs across tasks
+  - {q: "summarise https://example.com/2026/12/interest-rates", l: web}
+  - {q: "this endpoint https://api.example.com/v2/orders returns 500 when i send an empty list, how do i handle it in my client", t: CODING}
+  - {q: "write a poem inspired by the article at https://example.org/story/the-last-lighthouse", t: CREATIVE, l: web}
+  - {q: "based on https://example.com/pricing, is the pro plan worth it for a team of 3, think it through", t: REASONING, l: web}
+  - {q: "what's the discount if https://shop.example.in/deal says 1999 down from 2799", t: MATH}
+  - {q: "my site https://mysite.example.dev loads slowly, how do i profile the frontend", t: CODING}
+  - {q: "is https://example.net safe to enter my card details on", l: web}
+  # extra REASONING (thinnest task)
+  - {q: "i have 2 lakh saved, should i do an emergency fund, a course, or invest, given my job is stable but i want to switch fields", t: REASONING}
+  - {q: "our family can either renovate the kitchen or take a long trip this year, help us weigh it", t: REASONING}
+  - {q: "is it better to study at night or early morning if i work 9 to 6, think about energy and consistency", t: REASONING}
+  - {q: "should i keep my old phone as a backup or sell it, it's worth about 8k", t: REASONING}
+  - {q: "we can hire one designer or outsource design to an agency for the next 6 months, which is smarter", t: REASONING}
+  - {q: "what's the best order to tackle 5 overdue tasks when two are blocking other people", t: REASONING}
+  - {q: "is it worth paying extra for a direct flight that saves 4 hours", t: REASONING}
+  - {q: "i get two promotions offers: manager track or senior engineer track, help me think about which fits me", t: REASONING}
+  - {q: "a friend says crypto is a sure thing, how should i evaluate that claim", t: REASONING}
+  - {q: "is it a bad sign that my startup's users love it but won't pay, reason through possible causes", t: REASONING}
+  - {q: "if a train leaves at 8 and another at 9 going faster, should i take the later one to arrive first? think about connections too", t: REASONING}
+  - {q: "logic check: everyone who studies passes, raj passed, so raj studied. valid?", t: REASONING}
+  - {q: "five houses puzzle: the green house is left of the white one, the brit lives in red… walk me through how to approach these", t: REASONING}
+  - {q: "how would you prioritise fixing bugs vs building features with a small team and angry customers", t: REASONING}
+  - {q: "should we raise prices or cut costs first if margins are thin, think through the risks of each", t: REASONING}
+  - {q: "evaluate my plan to learn guitar: 15 minutes a day, only songs i like, no theory", t: REASONING}
+  - {q: "what would happen to my commute if i moved 10 km closer but paid 8k more rent, is it worth it", t: REASONING}
+  - {q: "is a gap year before college a good idea for someone unsure about engineering, weigh it", t: REASONING}
+  - {q: "dog or cat for a family with a toddler and a small flat, reason about it", t: REASONING}
+  - {q: "should i fix my credit score first or apply for the home loan now, explain the trade-off", t: REASONING}
+  - {q: "which is the bigger risk for a new restaurant: bad location or bad reviews, argue both", t: REASONING}
+  - {q: "is it rational to keep a gym membership i use twice a month", t: REASONING}
+  - {q: "we're split on remote vs office for a 6 person team, list what we should actually measure to decide", t: REASONING}
+  - {q: "given a fixed 2 hours a day, how would you split time between dsa practice and building projects for placements", t: REASONING}

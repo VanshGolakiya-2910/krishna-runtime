@@ -1,0 +1,290 @@
+# Multi-turn: label the LAST user message in the context of the earlier turns.
+# Continuations inherit the topic; switches take the new topic's labels. h = [user, assistant, ...].
+task: GENERAL
+items:
+  # ── continuations: CODING ───────────────────────────────────────────────
+  - h: ["how do i undo my last commit", "git reset --soft HEAD~1 undoes it and keeps your changes staged."]
+    q: "what if i want to throw the changes away too"
+    t: CODING
+  - h: ["write a python function to check if a number is prime", "def is_prime(n): ... checks divisors up to sqrt(n)."]
+    q: "make it faster for really big numbers"
+    t: CODING
+  - h: ["my docker container exits immediately", "It probably has no foreground process. What's your CMD?"]
+    q: "CMD is python app.py and app.py just defines functions"
+    t: CODING
+  - h: ["TypeError: 'NoneType' object is not iterable on line 8", "Something on line 8 returned None. What does that line call?"]
+    q: "it's the result of get_users() which queries the db"
+    t: CODING
+  - h: ["regex for a 6 digit pincode", "^[1-9][0-9]{5}$"]
+    q: "now allow an optional space after the third digit"
+    t: CODING
+  - h: ["how do i read a csv in pandas", "pd.read_csv('file.csv')"]
+    q: "it has a weird encoding and crashes"
+    t: CODING
+  - h: ["write a sql query for total sales per month", "SELECT date_trunc('month', created_at), SUM(amount) FROM sales GROUP BY 1;"]
+    q: "only for 2025 and sorted by the biggest month"
+    t: CODING
+  - h: ["set up a github actions workflow for pytest", "Here's a workflow that runs on push with python 3.11..."]
+    q: "also cache the pip packages"
+    t: CODING
+  - h: ["my react component re-renders too much", "Wrap the callback in useCallback and memoise the child."]
+    q: "still re-rendering, here's the parent: <App> passes an inline object prop"
+    t: CODING
+  - h: ["explain what this bash line does: find . -name '*.log' -mtime +7 -delete", "It deletes .log files older than 7 days under the current folder."]
+    q: "how do i do a dry run first"
+    t: CODING
+  - h: ["write a fastapi endpoint for uploading a file", "@app.post('/upload') async def upload(f: UploadFile): ..."]
+    q: "limit it to 5mb and only pdfs"
+    t: CODING
+  - h: ["why is my query slow", "Run EXPLAIN ANALYZE and check for sequential scans."]
+    q: "it says seq scan on orders, 2 million rows"
+    t: CODING
+  - h: ["nginx gives 502 bad gateway", "Usually the upstream app isn't running or the port is wrong."]
+    q: "the app is running on 8000 and proxy_pass is http://localhost:8080"
+    t: CODING
+  - h: ["how do i rename a git branch", "git branch -m old new"]
+    q: "and on github too?"
+    t: CODING
+  - h: ["write a function to flatten a nested dict", "def flatten(d, prefix=''): ... joins keys with dots."]
+    q: "use underscores instead and skip empty values"
+    t: CODING
+  - h: ["my test fails with assertion error 3 != 4", "Can you share the test and the function?"]
+    q: "def add(a,b): return a+b+1"
+    t: CODING
+  - h: ["how do i schedule a python script daily on linux", "Use cron: 0 9 * * * /usr/bin/python3 /path/script.py"]
+    q: "it doesn't run, nothing in the logs"
+    t: CODING
+  - h: ["convert this to typescript: function sum(a, b) { return a + b }", "function sum(a: number, b: number): number { return a + b }"]
+    q: "now make it work for an array of numbers"
+    t: CODING
+  # ── continuations: MATH ─────────────────────────────────────────────────
+  - h: ["what's 15% of 4800", "720"]
+    q: "and 22%?"
+    t: MATH
+  - h: ["solve 2x + 5 = 17", "x = 6"]
+    q: "same thing but 7x - 3 = 25"
+    t: MATH
+  - h: ["emi for 10 lakh at 9% for 10 years", "About ₹12,668 per month."]
+    q: "what if i make it 7 years"
+    t: MATH
+  - h: ["convert 5 miles to km", "8.05 km"]
+    q: "and 13.1?"
+    t: MATH
+  - h: ["derivative of x^3", "3x^2"]
+    q: "now integrate it back"
+    t: MATH
+  - h: ["probability of rolling a 6", "1/6"]
+    q: "what about two sixes in a row"
+    t: MATH
+  - h: ["average of 70, 82 and 91", "81"]
+    q: "if i add a 60 what happens to it"
+    t: MATH
+  - h: ["compound interest on 1 lakh at 8% for 5 years", "About ₹46,933 interest."]
+    q: "compounded quarterly instead?"
+    t: MATH
+  - h: ["how many seconds in a day", "86,400"]
+    q: "in a leap year then"
+    t: MATH
+  - h: ["area of a circle with radius 7", "About 153.94"]
+    q: "and the circumference"
+    t: MATH
+  # ── continuations: CREATIVE ─────────────────────────────────────────────
+  - h: ["write a haiku about winter", "Cold breath on the glass / the street lamps hum in the fog / a dog shakes off snow"]
+    q: "make it sadder"
+    t: CREATIVE
+  - h: ["write a short story about a lost robot", "The robot woke in a field of sunflowers, unsure how it got there..."]
+    q: "continue, and add a villain"
+    t: CREATIVE
+  - h: ["draft an email asking my landlord to fix the geyser", "Dear Mr. Shah, I'm writing to let you know the geyser..."]
+    q: "make it firmer, this is the third time"
+    t: CREATIVE
+  - h: ["names for my bakery", "Crumb & Co, The Daily Loaf, Butter Bloom..."]
+    q: "more desi sounding ones"
+    t: CREATIVE
+  - h: ["write a birthday poem for my dad", "Sixty years of stories told..."]
+    q: "shorter, 4 lines, and funnier"
+    t: CREATIVE
+  - h: ["write a linkedin post about my new job", "Thrilled to share that I'm starting a new chapter..."]
+    q: "less corporate please"
+    t: CREATIVE
+  - h: ["tell me a joke about cats", "Why did the cat sit on the computer? To keep an eye on the mouse."]
+    q: "another one"
+    t: CREATIVE
+  - h: ["write lyrics for a song about the sea", "Verse 1: Salt on my lips and the tide in my chest..."]
+    q: "now a chorus that rhymes"
+    t: CREATIVE
+  - h: ["write a toast for my brother's wedding", "To my brother, who once ate my homework..."]
+    q: "add something about his wife, her name is priya"
+    t: CREATIVE
+  # ── continuations: REASONING ────────────────────────────────────────────
+  - h: ["should i buy or lease a car, weigh it", "It depends on how long you'll keep it and your mileage..."]
+    q: "i drive about 20k km a year and keep cars for 8 years"
+    t: REASONING
+  - h: ["monolith or microservices for my startup? think it through", "With a small team, a monolith is usually..."]
+    q: "what if we expect to hire 30 engineers next year"
+    t: REASONING
+  - h: ["help me decide between two job offers", "Tell me the salary, role, growth and commute for each."]
+    q: "A pays 18 lpa, 1 hour commute, big company. B pays 15, remote, startup with equity"
+    t: REASONING
+  - h: ["make a study plan for my exam in 3 weeks", "Week 1: cover weak topics... Week 2: practice papers..."]
+    q: "i can only study 2 hours on weekdays though"
+    t: REASONING
+  - h: ["is it worth repairing my old laptop? reason it out", "Compare repair cost to the value and remaining life..."]
+    q: "repair is 9k and a new one is 55k, it's 6 years old"
+    t: REASONING
+  - h: ["solve the three light switches puzzle", "Turn on switch 1 for a while, then turn it off and turn on 2..."]
+    q: "what if there are four bulbs instead"
+    t: REASONING
+  # ── continuations: GENERAL ──────────────────────────────────────────────
+  - h: ["how do vaccines work", "They show your immune system a harmless piece of a germ so it learns to fight it."]
+    q: "then why do some need boosters"
+  - h: ["what is the monsoon", "Seasonal winds that bring heavy rain to south asia between june and september."]
+    q: "why does it arrive in kerala first"
+  - h: ["tips for a job interview", "Research the company, prepare stories, and ask questions at the end."]
+    q: "what kind of questions should i ask them"
+  - h: ["who wrote the mahabharata", "It's traditionally attributed to Vyasa."]
+    q: "how long is it compared to the iliad"
+  - h: ["how do i make masala chai", "Boil water with ginger and spices, add tea, milk and sugar..."]
+    q: "can i make it without milk"
+  - h: ["explain inflation simply", "Prices rise over time, so the same money buys less."]
+    q: "so is it bad to keep cash at home"
+  - h: ["what is docker", "A tool that packages an app with everything it needs to run anywhere."]
+    q: "is it the same as a virtual machine"
+  - h: ["how do i improve my sleep", "Keep a fixed schedule, avoid screens late, and keep the room cool."]
+    q: "what about naps during the day"
+  - h: ["translate 'good morning' to french", "Bonjour"]
+    q: "and in japanese"
+  - h: ["hi", "Hi! What can I help with?"]
+    q: "nothing much just bored"
+  # ── continuations that carry a live need ────────────────────────────────
+  - h: ["weather in mumbai today", "Mumbai: 29°C, humid, light showers in the evening."]
+    q: "and tomorrow?"
+    l: weather
+  - h: ["will it rain in pune this weekend", "Saturday looks dry, Sunday has a 60% chance of rain."]
+    q: "what about lonavala"
+    l: weather
+  - h: ["is it cold in shimla right now", "It's 4°C in Shimla."]
+    q: "how cold will it get tonight"
+    l: weather
+  - h: ["who won yesterday's ipl match", "Chennai won by 5 wickets [1]."]
+    q: "who was player of the match"
+    l: web
+  - h: ["latest iphone price in india", "The base model is listed around ₹79,900 [1]."]
+    q: "and the pro?"
+    l: web
+  - h: ["what's the gold rate today", "24k gold is around ₹7,850 per gram today [1]."]
+    q: "is that higher than last week"
+    l: web
+  - h: ["any news on the chandrayaan mission", "The lander completed its latest manoeuvre on Monday [1]."]
+    q: "what's the next step for it"
+    l: web
+  - h: ["who is the current cm of gujarat", "Bhupendra Patel [1]."]
+    q: "since when"
+    l: web
+  - h: ["is chatgpt down", "Its status page shows a partial outage right now [1]."]
+    q: "is it back up yet"
+    l: web
+  - h: ["summarise https://example.com/blog/remote-work", "The post argues remote teams need written-first communication [1]."]
+    q: "what does it say about meetings"
+    l: web
+  - h: ["usd to inr right now", "About ₹84.2 per dollar [1]."]
+    q: "so how much is 350 dollars"
+    t: MATH
+    l: web
+  - h: ["latest node lts version?", "Node 22 is the current LTS [1]."]
+    q: "how do i upgrade to it on ubuntu"
+    t: CODING
+    l: web
+  - h: ["weather in goa this weekend", "Sunny, 31°C, low chance of rain."]
+    q: "so beach on saturday or sunday? think about crowds too"
+    t: REASONING
+    l: weather
+  - h: ["who won the world cup final", "Spain beat Argentina 1-0 in extra time [1]."]
+    q: "write a short poem about that match"
+    t: CREATIVE
+    l: web
+  # ── live answered, follow-up no longer needs live ───────────────────────
+  - h: ["gold rate today", "24k gold is about ₹7,850 per gram today [1]."]
+    q: "how much is 12 grams at that price"
+    t: MATH
+  - h: ["weather in delhi tomorrow", "Delhi tomorrow: 34°C, clear."]
+    q: "what's a good outfit for 34 degrees"
+  - h: ["latest python version", "Python 3.14 is the latest release [1]."]
+    q: "write a hello world fastapi app"
+    t: CODING
+  # ── topic switches: take the NEW topic's labels ─────────────────────────
+  - h: ["how do i undo my last commit", "git reset --soft HEAD~1"]
+    q: "unrelated, what's the capital of australia"
+  - h: ["will it rain in pune tomorrow", "Light rain is likely in the afternoon."]
+    q: "write a limerick about a lazy cat"
+    t: CREATIVE
+  - h: ["what's 15% of 2400", "360"]
+    q: "how do i reverse a linked list in java"
+    t: CODING
+  - h: ["write a poem about the sea", "The tide returns like an old friend..."]
+    q: "weather in chennai tomorrow"
+    l: weather
+  - h: ["latest news on the stock market", "Markets closed higher today [1]."]
+    q: "is 1001 a prime number"
+    t: MATH
+  - h: ["what's a good houseplant for low light", "A snake plant or a ZZ plant."]
+    q: "rent vs buy if i might move in 2 years, think it through"
+    t: REASONING
+  - h: ["write a python script to rename files", "Here's a script using os.rename..."]
+    q: "who won the f1 race last sunday"
+    l: web
+  - h: ["solve x^2 = 49", "x = 7 or x = -7"]
+    q: "tell me a joke about maths teachers"
+    t: CREATIVE
+  - h: ["explain photosynthesis", "Plants turn light, water and carbon dioxide into sugar and oxygen."]
+    q: "my npm install keeps failing with EACCES"
+    t: CODING
+  - h: ["write a cover letter for a data analyst role", "Dear Hiring Manager, ..."]
+    q: "what's the usd to inr rate today"
+    l: web
+  - h: ["is it worth doing an mba? weigh it", "It depends on your goals, cost and the network..."]
+    q: "ok thanks. how do i make dosa batter"
+  - h: ["weather in bangalore", "Bangalore: 24°C, cloudy."]
+    q: "sql query to find duplicate emails in a users table"
+    t: CODING
+  - h: ["tell me a story about a dragon", "Once, high in the mountains, lived a dragon who hated fire..."]
+    q: "how many km from mumbai to pune"
+  - h: ["convert 100 f to c", "37.8°C"]
+    q: "should i take the job in pune or stay in surat, help me think it through"
+    t: REASONING
+  - h: ["who is the ceo of google", "Sundar Pichai [1]."]
+    q: "write a python function to merge two sorted lists"
+    t: CODING
+  - h: ["fix this error: ModuleNotFoundError: No module named flask", "Install it in the active environment: pip install flask"]
+    q: "thanks! unrelated but is it going to rain in surat tonight"
+    l: weather
+  # ── short, ambiguous-alone follow-ups (meaning comes from history) ──────
+  - h: ["write a function to sort a list of dicts by age", "sorted(people, key=lambda p: p['age'])"]
+    q: "descending?"
+    t: CODING
+  - h: ["what's 25% of 1600", "400"]
+    q: "and 30"
+    t: MATH
+  - h: ["haiku about rain", "Soft rain on tin roofs / ..."]
+    q: "another"
+    t: CREATIVE
+  - h: ["weather in jaipur today", "Jaipur: 36°C, sunny."]
+    q: "tomorrow?"
+    l: weather
+  - h: ["who won the match yesterday", "India won by 7 wickets [1]."]
+    q: "score?"
+    l: web
+  - h: ["my build fails with 'cannot find module react'", "Run npm install in the project folder."]
+    q: "did that, same thing"
+    t: CODING
+  - h: ["help me pick between two laptops, reason it out", "Tell me your budget and what you use it for."]
+    q: "80k, coding and some gaming"
+    t: REASONING
+  - h: ["explain black holes", "Regions where gravity is so strong nothing escapes, not even light."]
+    q: "simpler"
+  - h: ["solve 3x + 4 = 19", "x = 5"]
+    q: "show the steps"
+    t: MATH
+  - h: ["write a sql query to get users who signed up this month", "SELECT * FROM users WHERE created_at >= date_trunc('month', now());"]
+    q: "only count them"
+    t: CODING

@@ -1,0 +1,126 @@
+# More multi-turn: longer histories, pronoun-only follow-ups, corrections, and switches back.
+task: GENERAL
+items:
+  - h: ["i'm getting a 403 from my flask app behind nginx", "Check that nginx forwards the Host header and the route allows the method.", "it's a POST from a form", "Then it's probably CSRF protection rejecting the request."]
+    q: "how do i add the token to the form then"
+    t: CODING
+  - h: ["plan a 3 day trip to udaipur", "Day 1: City Palace and Lake Pichola...", "we're vegetarian and hate early mornings", "Got it, I'll start days at 10am and add veg-friendly spots."]
+    q: "swap day 2 and 3, and add a budget"
+    t: REASONING
+  - h: ["what's 12% of 85000", "10,200"]
+    q: "add that to the original"
+    t: MATH
+  - h: ["write a short poem about autumn", "Leaves let go in amber..."]
+    q: "now translate it to hindi but keep it rhyming"
+    t: CREATIVE
+  - h: ["how does compound interest work", "You earn interest on your interest, so growth speeds up over time."]
+    q: "ok so how much would 1 lakh become in 10 years at 9%"
+    t: MATH
+  - h: ["how does compound interest work", "You earn interest on your interest, so growth speeds up over time."]
+    q: "is it better to start investing early or invest more later, reason it out"
+    t: REASONING
+  - h: ["what's a good recipe for paneer butter masala", "Marinate paneer, make a tomato-cashew gravy, finish with butter and cream..."]
+    q: "can i make it without cream"
+  - h: ["what's a good recipe for paneer butter masala", "Marinate paneer, make a tomato-cashew gravy, finish with butter and cream..."]
+    q: "write a funny instagram caption for my photo of it"
+    t: CREATIVE
+  - h: ["explain how https works", "Your browser and the server agree on keys with TLS, then encrypt everything."]
+    q: "how do i set it up for my nginx site with lets encrypt"
+    t: CODING
+  - h: ["who is the current pm of the uk", "Keir Starmer [1]."]
+    q: "how long has he been in office"
+    l: web
+  - h: ["who is the current pm of the uk", "Keir Starmer [1]."]
+    q: "what's a prime minister's role compared to the king, in general"
+  - h: ["weather in kolkata today", "Kolkata: 32°C, humid, thunderstorms likely after 4pm."]
+    q: "so should i reschedule my outdoor shoot at 5 or move it indoors, weigh it"
+    t: REASONING
+    l: weather
+  - h: ["weather in kolkata today", "Kolkata: 32°C, humid, thunderstorms likely after 4pm."]
+    q: "thanks"
+  - h: ["my python script is slow", "Can you share it or say what it does?", "it loops over 1 million rows of a csv and sums a column", "Use pandas or the csv module with a generator instead of building lists."]
+    q: "show me the pandas version"
+    t: CODING
+  - h: ["what's the bitcoin price", "About $97,000 right now [1]."]
+    q: "how much would 0.02 of it be in rupees"
+    t: MATH
+    l: web
+  - h: ["help me write a resignation email", "Dear Ms. Rao, please accept this as my formal resignation..."]
+    q: "actually should i resign now or wait for my bonus in march, think it through"
+    t: REASONING
+  - h: ["help me write a resignation email", "Dear Ms. Rao, please accept this as my formal resignation..."]
+    q: "mention that my last day is the 31st and thank the team"
+    t: CREATIVE
+  - h: ["explain recursion", "A function that calls itself on a smaller piece of the problem until it hits a base case."]
+    q: "write one for factorial in python"
+    t: CODING
+  - h: ["explain recursion", "A function that calls itself on a smaller piece of the problem until it hits a base case."]
+    q: "give me a real life analogy"
+  - h: ["is it going to rain in bangalore tomorrow", "Yes, heavy showers expected in the evening."]
+    q: "write a short rain poem for my whatsapp status then"
+    t: CREATIVE
+  - h: ["what's the sensex at", "Sensex is at 81,240, up 0.6% today [1]."]
+    q: "why did it go up"
+    l: web
+  - h: ["what's the sensex at", "Sensex is at 81,240, up 0.6% today [1]."]
+    q: "what is the sensex exactly"
+  - h: ["solve x^2 - 4x - 5 = 0", "x = 5 or x = -1"]
+    q: "plot it in python with matplotlib"
+    t: CODING
+  - h: ["solve x^2 - 4x - 5 = 0", "x = 5 or x = -1"]
+    q: "where's the vertex"
+    t: MATH
+  - h: ["write a story about a time traveller", "Meera found the watch in her grandfather's drawer..."]
+    q: "what's the grandfather paradox actually"
+  - h: ["write a story about a time traveller", "Meera found the watch in her grandfather's drawer..."]
+    q: "make the ending darker"
+    t: CREATIVE
+  - h: ["how do i set up a python virtual environment", "python -m venv .venv, then source .venv/bin/activate."]
+    q: "should i use uv instead or is venv fine for a team of 3, weigh it"
+    t: REASONING
+  - h: ["best way to learn spanish", "Daily practice with an app, plus listening and speaking with real people."]
+    q: "any classes in ahmedabad this month"
+    l: web
+  - h: ["i want to start running", "Begin with run-walk intervals three times a week."]
+    q: "how many km should week 4 be if i add 10% each week starting at 6 km"
+    t: MATH
+  - h: ["recommend a sci-fi book", "Try The Left Hand of Darkness by Ursula K. Le Guin."]
+    q: "is there a new book from her coming out"
+    l: web
+  - h: ["recommend a sci-fi book", "Try The Left Hand of Darkness by Ursula K. Le Guin."]
+    q: "what's it about without spoilers"
+  - h: ["my laptop fan is always loud", "It may be dust or a background process using CPU."]
+    q: "how do i check which process on windows"
+  - h: ["my laptop fan is always loud", "It may be dust or a background process using CPU."]
+    q: "write a powershell script that logs the top 5 cpu processes every minute"
+    t: CODING
+  - h: ["convert 30 celsius to fahrenheit", "86°F"]
+    q: "what's it outside in delhi right now in fahrenheit"
+    t: MATH
+    l: weather
+  - h: ["tell me about the mughal empire", "It ruled much of south asia from 1526 to the 1700s..."]
+    q: "who was the last emperor"
+  - h: ["tell me about the mughal empire", "It ruled much of south asia from 1526 to the 1700s..."]
+    q: "write a short dramatic monologue for akbar"
+    t: CREATIVE
+  - h: ["what's the time complexity of quicksort", "O(n log n) on average, O(n^2) in the worst case."]
+    q: "implement it in c"
+    t: CODING
+  - h: ["what's the time complexity of quicksort", "O(n log n) on average, O(n^2) in the worst case."]
+    q: "how many comparisons roughly for 1000 items on average"
+    t: MATH
+  - h: ["should i learn react or vue, reason it out", "React has the bigger job market; Vue is gentler to start..."]
+    q: "how many react jobs are posted in pune right now"
+    l: web
+  - h: ["should i learn react or vue, reason it out", "React has the bigger job market; Vue is gentler to start..."]
+    q: "ok react. set up a new project with vite"
+    t: CODING
+  - h: ["hey", "Hey! What's up?"]
+    q: "what's the weather in surat"
+    l: weather
+  - h: ["hey", "Hey! What's up?"]
+    q: "write me a joke"
+    t: CREATIVE
+  - h: ["hey", "Hey! What's up?"]
+    q: "need help with a bug"
+    t: CODING

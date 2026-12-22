@@ -261,6 +261,7 @@ Fires on GENERAL and REASONING only. Buffers first ~800 chars of stream, scans f
 - **Stable hash split** of each corpus entry id: 60% train / 20% dev / 20% test. Adding entries never reshuffles existing ones.
 - **Leakage guard:** entries that duplicate or near-duplicate (cosine ≥ 0.95) a `config/prototypes.yaml` phrase are forced into train. Exact and near-duplicate corpus entries are grouped so twins always share a split.
 - **Use of splits:** train (+ prototypes) fits weights; dev chooses hyperparameters, calibration temperature and band thresholds; **test is only ever reported**. Never tune on test.
+- **Generated training data** (`data/router/`, labelling guide in its README): two labels per example, task and live need. It's train-only and never part of an eval split. `devtools/train_data.py` drops anything near-duplicating corpus dev/test, real entries (cosine ≥ 0.92) or the slice probes (≥ 0.80, stricter, since probes are the independent check).
 - **Real queries** (`source: observed`, accepted via `devtools.label`) follow the same split and are also reported on their own as real-train / real-dev / real-test in `tests/eval/reports/latest.md`. Real-test is the main routing scoreboard (phase 5); the synthetic test split is the regression gate.
 
 ```bash
@@ -270,6 +271,7 @@ SEMANTIC_V2_ENABLED=true LEARNED_ROUTER_ENABLED=true RERANKER_ENABLED=false uv r
 uv run python -m devtools.eval_escalation --model <tag>   # does LLM escalation help? (needs Ollama)
 uv run python -m devtools.error_analysis                  # confusion matrix, slices, per-signal blame (dev / real-dev; never test)
 uv run python -m devtools.error_analysis --source probes  # tests/eval/probes/ — slice probes, never trained on
+uv run python -m devtools.train_data                      # data/router/ generated training set: task × live counts, leakage guard
 ```
 
 **Retrain after** changing the corpus, the prototypes, or any stage that feeds `router/features.py` (intents, domains, structure, context, conflicts, semantic_v2). `tests/test_learned_router.py` fails if the shipped model no longer matches the feature layout, or if train-time and serve-time features diverge. scikit-learn is dev-only; serving is numpy.
