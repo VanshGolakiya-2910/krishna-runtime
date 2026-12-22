@@ -131,6 +131,12 @@ class Settings(BaseSettings):
     # Dev dashboard at /api/krishna/dashboard. Also keeps full query text in traces
     # (needed to label from the UI), so keep it off where privacy matters.
     DASHBOARD_ENABLED: bool = False
+    # Phase 5.5: routes are task types only; SEARCH/WEATHER become a live-info need that
+    # adds live tools to the task route (router/live.py). Off = the 7 routes as before.
+    TASK_ROUTES_ENABLED: bool = False
+    # P(SEARCH)+P(WEATHER) that flags a live need. Rule (dev split): the lowest threshold with
+    # precision ≥ 0.9 — a missed search means a made-up answer, an extra one costs ~10 s.
+    LIVE_THRESHOLD: float = 0.4
     TRACE_LOG_PATH:    str  = ""          # NDJSON trace log; "" = off. Dev: logs/traces.ndjson
     LABEL_DIR:         str  = "tests/eval/labelling"
     LOG_LEVEL:         str = "INFO"

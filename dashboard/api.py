@@ -119,6 +119,7 @@ async def status(request: Request):
             "reranker": settings.RERANKER_ENABLED,
             "tools_v2": settings.TOOLS_V2_ENABLED,
             "tool_mode": settings.TOOL_MODE,
+            "task_routes": settings.TASK_ROUTES_ENABLED,
             "trace_log": settings.TRACE_LOG_PATH or None,
         },
         "ollama": {
@@ -140,6 +141,13 @@ class LabelRequest(BaseModel):
 def _history(h) -> list[dict]:
     """Corpus shape: [{role, content}]. Traces logged before 2026-12-22 stored plain strings."""
     return [x if isinstance(x, dict) else {"role": "user", "content": str(x)} for x in (h or [])]
+
+
+def _said7(t: dict) -> str | None:
+    """The router's answer in the corpus's 7-way labels (task routes: GENERAL + live = SEARCH/WEATHER)."""
+    if t.get("final_route") == "GENERAL" and t.get("live"):
+        return {"web": "SEARCH", "weather": "WEATHER"}.get(t["live"], "GENERAL")
+    return t.get("final_route")
 
 
 def _find_trace(trace_id: str) -> dict | None:
@@ -180,7 +188,7 @@ async def label(req: LabelRequest):
     entry = {
         "id": "observed-" + hashlib.sha1(query.encode()).hexdigest()[:10],   # same scheme as devtools.label
         "query": query, "route": route, "reviewed": True,
-        "predicted": t.get("final_route"), "confidence": round(float(t.get("confidence_score") or 0), 3),
+        "predicted": _said7(t), "confidence": round(float(t.get("confidence_score") or 0), 3),
     }
     if t.get("history"):
         entry["history"] = _history(t["history"])

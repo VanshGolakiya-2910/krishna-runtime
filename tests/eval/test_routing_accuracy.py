@@ -15,6 +15,7 @@ import pytest
 from config.settings import settings
 from devtools.error_analysis import confusion_grid
 from devtools.eval_data import SPLITS, assign_splits, find_leaks, is_real, load_prototypes
+from router.live import LIVE_ROUTES, fold_route
 from router.router import classify
 from tests.helpers import build_chat_body
 
@@ -53,6 +54,14 @@ def _write_markdown(report: dict) -> None:
         lines.append("|------------|---|-----------|----------|")
         for b in report["calibration"]["bins"]:
             lines.append(f"| {b['bin']} | {b['count']} | {b['mean_conf']:.3f} | {b['accuracy']:.1%} |")
+        lines.append("")
+
+    if report.get("live"):
+        lines.append("## Live-info need (TASK_ROUTES_ENABLED; gold = SEARCH/WEATHER label)\n")
+        lines.append("| Split | Precision | Recall | FP | FN |")
+        lines.append("|-------|-----------|--------|----|----|")
+        for name, m in report["live"].items():
+            lines.append(f"| {name} | {m['precision']} | {m['recall']} | {m['fp']} | {m['fn']} |")
         lines.append("")
 
     real = report.get("real") or {}
@@ -125,6 +134,15 @@ def _write_markdown(report: dict) -> None:
             lines.append(f"| {m['id']} | {q} | {m['expected']} | {m['actual']} | {m['confidence']:.3f} |")
 
     (REPORTS_DIR / "latest.md").write_text("\n".join(lines) + "\n")
+
+
+def _live_metrics(rows: list[dict]) -> dict:
+    """TASK_ROUTES_ENABLED: did the router flag a live-info need where the corpus says SEARCH/WEATHER?"""
+    tp = sum(r["live_expected"] and r["live_actual"] for r in rows)
+    fp = sum(r["live_actual"] and not r["live_expected"] for r in rows)
+    fn = sum(r["live_expected"] and not r["live_actual"] for r in rows)
+    return {"precision": round(tp / (tp + fp), 3) if tp + fp else None,
+            "recall": round(tp / (tp + fn), 3) if tp + fn else None, "fp": fp, "fn": fn}
 
 
 def _metrics(results: list[dict]) -> dict:
@@ -200,20 +218,24 @@ async def test_routing_accuracy(corpus: list[dict]) -> None:
     splits = assign_splits(corpus, leaks)
     results: list[dict] = []
 
+    task_routes = settings.TASK_ROUTES_ENABLED
     for entry in corpus:
         body = _build_body(entry)
         plan = await classify(body)
+        gold = fold_route(entry["route"])[0] if task_routes else entry["route"]
         results.append({
             "id": entry["id"],
             "split": splits[entry["id"]],
             "real": is_real(entry),
             "query": entry["query"][:80],
-            "expected_route": entry["route"],
+            "expected_route": gold,
             "actual_route": plan.route,
+            "live_expected": entry["route"] in LIVE_ROUTES,
+            "live_actual": getattr(plan, "live", None) is not None,
             "expected_band": entry.get("band"),
             "actual_band": plan.confidence_band,
             "confidence": plan.confidence,
-            "correct": plan.route == entry["route"],
+            "correct": plan.route == gold,
         })
 
     all_metrics = _metrics(results)
@@ -243,7 +265,9 @@ async def test_routing_accuracy(corpus: list[dict]) -> None:
             "learned": settings.LEARNED_ROUTER_ENABLED,
             "reranker": settings.RERANKER_ENABLED,
             "llm_classifier": settings.LLM_CLASSIFIER_ENABLED,
+            "task_routes": task_routes,
         },
+        "live": {s: _live_metrics([r for r in results if r["split"] == s]) for s in SPLITS} if task_routes else None,
         "leakage": {"count": len(leaks), "exact": sum(v == "exact" for v in leaks.values())},
         **all_metrics,
         "per_band": per_band,

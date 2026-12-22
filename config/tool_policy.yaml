@@ -36,6 +36,13 @@ routes:
     tools: [fetch_url]
     hint: "Use fetch_url to read the link the user gave, then answer from it."
 
+# TASK_ROUTES_ENABLED (phase 5.5): SEARCH/WEATHER aren't routes; the router flags a live-info
+# need instead, and that need's route policy is added to the task route's (tools merged,
+# required/fallback/hint from the live one). E.g. MATH + web → calculator + web_search.
+live:
+  web: SEARCH
+  weather: WEATHER
+
 # Ollama says these support tools, but they can't use them: qwen2.5-coder:1.5b sends the
 # tool's schema back as its arguments. They get no tools (answer directly, as before).
 weak_tool_callers: [qwen2.5-coder:1.5b, llama3.2:1b, qwen3:0.6b]

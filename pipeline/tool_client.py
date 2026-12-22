@@ -44,6 +44,7 @@ class ToolPolicy:
     routes: dict[str, RoutePolicy]
     limits: Limits
     weak_tool_callers: frozenset[str] = frozenset()
+    live: tuple[tuple[str, str], ...] = ()     # live need → route whose policy it adds (TASK_ROUTES_ENABLED)
 
     @classmethod
     def load(cls, path: str | Path) -> "ToolPolicy":
@@ -61,11 +62,29 @@ class ToolPolicy:
         lim = raw.get("limits") or {}
         return cls(routes, Limits(int(lim.get("max_rounds", 4)), float(lim.get("max_tool_seconds", 60)),
                                   int(lim.get("max_result_chars", 6000))),
-                   frozenset(raw.get("weak_tool_callers") or ()))
+                   frozenset(raw.get("weak_tool_callers") or ()),
+                   tuple((k, str(v).upper()) for k, v in (raw.get("live") or {}).items()))
 
     def for_route(self, route: str) -> RoutePolicy | None:
         p = self.routes.get(route)
         return p if p and p.tools else None
+
+    def for_request(self, route: str, live: str | None = None) -> RoutePolicy | None:
+        """The task route's policy plus the live need's (TASK_ROUTES_ENABLED): MATH + web →
+        calculator and web_search, with web_search required as on the SEARCH route."""
+        extra = self.for_route(dict(self.live).get(live, "")) if live else None
+        base = self.for_route(route)
+        if extra is None:
+            return base
+        if base is None:
+            return extra
+        own = [t for t in base.tools if t not in base.url_only]      # GENERAL's fetch hint only fits with a link
+        return RoutePolicy(
+            tools=tuple(dict.fromkeys(base.tools + extra.tools)),
+            required=extra.required, fallback_tool=extra.fallback_tool, fallback_arg=extra.fallback_arg,
+            hint=" ".join(h for h in (extra.hint, base.hint if own else "") if h),
+            url_only=tuple(dict.fromkeys(base.url_only + extra.url_only)),
+        )
 
 
 _policy_cache: tuple[str, float, ToolPolicy] | None = None

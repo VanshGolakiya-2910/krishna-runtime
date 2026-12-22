@@ -148,6 +148,8 @@ Source of truth is `routes/definitions/`. Current assignments from `config/setti
 | WEATHER | `llama3.2:1b` | `llama3.2:1b` | 0.3 | off |
 | TITLE | `llama3.2:3b` | `llama3.2:3b` | 0.7 | standard |
 
+**Task routes (`TASK_ROUTES_ENABLED`, on in the dev profiles):** routing has two outputs, a task (GENERAL, CODING, MATH, CREATIVE, REASONING) and a live-info need (none, web, weather). "Who won the final?" is GENERAL + web; "use the newest pandas feature" is CODING + web. Until a model is trained with both heads, they come from the 7-way classifier: SEARCH/WEATHER probability folds into GENERAL, and its sum ≥ `LIVE_THRESHOLD` flags the need. The corpus keeps 7-way labels (SEARCH = GENERAL + web), and the eval folds them. The deploy (`server-cpu`) keeps the 7 routes.
+
 TITLE is reachable only via the `<<KRISHNA:TITLE>>` sentinel (no intent/prototype patterns). OVERRIDE is not a registered route — it's built by `planner.build_override_plan()` for manual model selection.
 
 REASONING is the only route with a dual model — `qwen3:4b` (MEDIUM/LOW), `qwen3:8b` (HIGH/LOCK). Both bands enable thinking.
@@ -223,6 +225,7 @@ All flags default to `False` except `SAFETY_ENABLED` and `INTERSTITIAL_ENABLED` 
 | `AUTH_ENABLED` | Bearer auth — `AUTH_TOKEN` for inference, `ADMIN_TOKEN` for `/api/krishna/*` admin routes |
 | `INTERSTITIAL_ENABLED` | streams "Searching the web..." style notices before slow ops (default on) |
 | `TOOLS_V2_ENABLED` | tools via the tool service (`TOOL_SERVICE_URL`, `TOOL_SERVICE_TOKEN`, `TOOL_POLICY_PATH`); takes over from `TOOLS_ENABLED`. `TOOL_MODE`: `auto` (default) / `native` / `resolve` (mode A) |
+| `TASK_ROUTES_ENABLED` | routes are task types only (GENERAL/CODING/MATH/CREATIVE/REASONING); SEARCH/WEATHER become a live-info need (`plan.live` = web/weather, threshold `LIVE_THRESHOLD`) whose tool policy is added to the task route's (`live:` in `config/tool_policy.yaml`). See `router/live.py` |
 | `DASHBOARD_ENABLED` | dev dashboard at `/api/krishna/dashboard`; traces keep full query text. `TRACE_LOG_PATH` = NDJSON trace history (`""` = off), `LABEL_DIR` = where its labels go |
 | `MODEL_SELECTION` | `pinned` (default) or `registry`; see Model Selection. Tuning: `MODEL_MEMORY_BUDGET_GB`, `MODEL_SWAP_PENALTY`, `MODEL_SIZE_PENALTY_PER_GB`, `MODEL_ALLOWLIST`, `MODEL_REGISTRY_PATH` |
 

@@ -187,6 +187,8 @@ function facts(t) {
   if (t.confidence_band === "LOW") flags.push(["LOW", "warn", "low confidence → GENERAL fallback"]);
   return { e, tools, flags, latency: e ? e.latency_ms : null };
 }
+// the router's answer in the corpus's 7-way labels: GENERAL + a live need = SEARCH / WEATHER
+const said7 = (t) => t.final_route === "GENERAL" && t.live ? ({ web: "SEARCH", weather: "WEATHER" })[t.live] || "GENERAL" : t.final_route;
 const isProblem = (f) => f.flags.some(x => x[1] === "bad" || ["fallback","guard","no model run"].includes(x[0]));
 
 // ── rendering ──────────────────────────────────────────────────────────────
@@ -207,6 +209,7 @@ function renderHeader() {
     $("#config").innerHTML = [
       `profile <b>${esc(k.profile)}</b>`, `models <b>${esc(k.model_selection)}</b>`,
       `router <b>${k.learned_router ? "learned" : k.semantic_v2 ? "semantic" : "regex"}</b>`,
+      `routes <b>${k.task_routes ? "task + live" : "7"}</b>`,
       `tools <b>${k.tools_v2 ? esc(k.tool_mode) : "off"}</b>`,
       `history <b>${k.trace_log ? "on disk" : "memory"}</b>`,
     ].map(x => `<span class="chip">${x}</span>`).join("");
@@ -321,7 +324,7 @@ function renderFeed() {
     return `<tr data-id="${esc(t.id)}" class="${state.selected === t.id ? "sel" : ""}">
       <td class="muted">${timeOf(t.ts)}</td>
       <td class="q" title="${esc(t.query || t.query_preview)}">${esc(t.query || t.query_preview)}</td>
-      <td>${routeTag(t.final_route)} <span class="band">${esc(t.confidence_band)}</span></td>
+      <td>${routeTag(t.final_route)}${t.live ? ` <span class="tag" title="live-info need (task routes)">+${esc(t.live)}</span>` : ""} <span class="band">${esc(t.confidence_band)}</span></td>
       <td><div class="conf"><div class="bar"><span style="width:${100*c}%;background:${c >= .7 ? "var(--ok)" : c >= .3 ? "var(--warn)" : "var(--bad)"}"></span></div><span class="muted">${c.toFixed(2)}</span></div></td>
       <td class="mono hide-sm">${esc((f.e && f.e.actual_model) || t.model)}</td>
       <td>${f.tools.map(x => `<span class="tag ${x.success ? "" : "bad"}">${esc(x.name)}</span>`).join("")}</td>
@@ -350,7 +353,7 @@ function openDrawer(id) {
   state.selected = id; renderFeed();
   const f = facts(t), e = f.e, ms = t.model_selection;
   const learned = t.learned && t.learned.scores ? Object.entries(t.learned.scores).sort((a,b)=>b[1]-a[1]).slice(0,3) : [];
-  $("#dTitle").innerHTML = `${routeTag(t.final_route)} <span class="band">${esc(t.confidence_band)} · ${(t.confidence_score||0).toFixed(3)} · ${esc(t.method)}</span>`;
+  $("#dTitle").innerHTML = `${routeTag(t.final_route)}${t.live ? ` <span class="tag">+${esc(t.live)}${t.live_score != null ? " " + t.live_score.toFixed(2) : ""}</span>` : ""} <span class="band">${esc(t.confidence_band)} · ${(t.confidence_score||0).toFixed(3)} · ${esc(t.method)}</span>`;
   $("#dBody").innerHTML = `
     <section><h3>Query</h3>
       ${(t.history || []).map(h => `<div class="query-box muted" style="margin-bottom:6px">${typeof h === "string" ? esc(h) : `<b>${esc(h.role)}:</b> ${esc(h.content)}`}</div>`).join("")}
@@ -358,7 +361,7 @@ function openDrawer(id) {
       ${t.query ? "" : `<div class="muted" style="margin-top:6px">Only the 80-char preview was recorded (DASHBOARD_ENABLED was off).</div>`}
     </section>
     <section><h3>Was the route right?</h3>
-      <div class="label-buttons">${ROUTES.map(r => `<button data-label="${r}" class="${r === t.final_route ? "current" : ""}">${r === t.final_route ? "✓ " : ""}${r}</button>`).join("")}</div>
+      <div class="label-buttons">${ROUTES.map(r => `<button data-label="${r}" class="${r === said7(t) ? "current" : ""}">${r === said7(t) ? "✓ " : ""}${r}</button>`).join("")}</div>
       <div class="muted" style="margin-top:6px">Click the correct route (✓ = router's choice; clicking it confirms). Goes to <span class="mono">tests/eval/labelling/pending-dashboard.yaml</span> → <span class="mono">devtools.label accept</span>.</div>
     </section>
     <section><h3>Routing</h3>
@@ -392,7 +395,7 @@ function openDrawer(id) {
 async function label(t, route) {
   try {
     const r = await api("/dashboard/label", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: t.id, route }) });
-    toast(route === t.final_route ? `Confirmed ${route} → ${r.entry_id}` : `Labelled ${route} (router said ${t.final_route})`);
+    toast(route === said7(t) ? `Confirmed ${route} → ${r.entry_id}` : `Labelled ${route} (router said ${said7(t)})`);
   } catch (err) { toast("Label failed: " + err.message); }
 }
 

@@ -146,3 +146,11 @@ def test_full_query_only_kept_when_enabled(monkeypatch):
     monkeypatch.setattr(settings, "DASHBOARD_ENABLED", False)
     plan = asyncio.run(router_mod.classify(body))
     assert plan._trace_dict is None or plan._trace_dict.get("query") is None
+
+
+def test_label_predicted_uses_7way_for_live_need(env):
+    _, buf, tmp = env
+    d = add(buf, route="GENERAL", query="who won the final?", live="web")
+    TestClient(app()).post("/api/krishna/dashboard/label", json={"id": d["id"], "route": "SEARCH"})
+    e = yaml.safe_load((tmp / "labelling" / "pending-dashboard.yaml").read_text())[0]
+    assert e["predicted"] == "SEARCH" and e["route"] == "SEARCH"

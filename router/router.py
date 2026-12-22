@@ -26,6 +26,7 @@ import yaml
 
 from config.settings import settings
 from .preprocess import preprocess
+from .live import fold_probs, fold_route
 from .locks import check_locks
 from .structure import score_structure
 from .intents import score_intents
@@ -119,9 +120,12 @@ async def classify(body: dict) -> ExecutionPlan:
     lock_result = check_locks(ctx, trace)
     if lock_result:
         lock_route, _ = lock_result
+        if settings.TASK_ROUTES_ENABLED:
+            lock_route, trace.live = fold_route(lock_route)
         plan, trace_dict = _make_plan(lock_route, 1.0, "LOCK", "lock", trace, start, scores={})
         if isinstance(plan, ExecutionPlan):
             plan._trace_dict = trace_dict
+            plan.live = trace.live
         return plan
 
     # ── Stage 1.5: Structural evidence (soft scores) ─────────────────────────
@@ -173,7 +177,11 @@ async def classify(body: dict) -> ExecutionPlan:
         })
         if vec is not None:
             probs = learned.predict(vec)
-            route, confidence, band = learned.decide(probs)
+            if settings.TASK_ROUTES_ENABLED:
+                task_probs, trace.live, trace.live_score = fold_probs(probs, settings.LIVE_THRESHOLD)
+                route, confidence, band = learned.decide(task_probs)
+            else:
+                route, confidence, band = learned.decide(probs)
             method, learned_used = "learned", True
             trace.learned = StageResult(
                 scores=probs, fired=f"winner={route} p={confidence:.3f} band={band}",
@@ -223,9 +231,13 @@ async def classify(body: dict) -> ExecutionPlan:
     if semantic_scores:
         scores["semantic_v2"] = semantic_scores
 
+    if settings.TASK_ROUTES_ENABLED and not learned_used:
+        route, trace.live = fold_route(route)
+
     plan, trace_dict = _make_plan(route, confidence, band, method, trace, start, scores)
     if isinstance(plan, ExecutionPlan):
         plan._trace_dict = trace_dict
+        plan.live = trace.live
 
     if settings.SHADOW_ROUTER_ENABLED:
         shadow.submit(body, plan.route, plan.confidence_band, plan.confidence)

@@ -54,8 +54,9 @@ class ToolOffer:
     candidates: tuple[str, ...] = ()            # mode A: tools the service may pre-run
 
 
-async def prepare(body: dict, route: str, ctx: dict) -> None:
-    """Decide whether this request is offered tools. Never raises."""
+async def prepare(body: dict, route: str, ctx: dict, live: str | None = None) -> None:
+    """Decide whether this request is offered tools. Never raises. `live` is the router's
+    live-info need (TASK_ROUTES_ENABLED): its tools are added to the task route's."""
     ctx.pop("tools_v2", None)
     if not body.get("messages"):
         return
@@ -64,7 +65,7 @@ async def prepare(body: dict, route: str, ctx: dict) -> None:
     except (OSError, ValueError) as e:
         log.warning("tool_loop: policy unreadable (%s) — no tools", e)
         return
-    policy = policy_all.for_route(route)
+    policy = policy_all.for_request(route, live)
     if policy is None:
         return
     model = body.get("model", "")

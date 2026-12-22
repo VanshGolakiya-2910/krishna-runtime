@@ -154,21 +154,29 @@ async def analyse(entries: list[dict], mu=None) -> list[dict]:
         body = entry_body(e)
         plan = await classify(body)
         td = getattr(plan, "_trace_dict", None) or {}
+        gold = e["route"]
+        if settings.TASK_ROUTES_ENABLED:           # SEARCH/WEATHER label = GENERAL task + live need
+            from router.live import fold_route
+            gold = fold_route(gold)[0]
         r = {
             "id": e["id"], "query": e["query"], "history": bool(e.get("history")), "real": is_real(e),
-            "gold": e["route"], "pred": plan.route, "band": plan.confidence_band,
+            "gold": gold, "pred": plan.route, "band": plan.confidence_band,
             "conf": round(float(plan.confidence), 3), "method": plan.method,
-            "correct": plan.route == e["route"], "slices": slices_for(e),
+            "correct": plan.route == gold, "slices": slices_for(e),
+            "live_gold": e["route"] in ("SEARCH", "WEATHER"), "live": getattr(plan, "live", None),
         }
         if plan.method == "learned":
             vec, _ = features_for_body(body, protos, settings.CONTEXT_WINDOW_SIZE)
             probs = learned.predict(vec)
+            if settings.TASK_ROUTES_ENABLED:
+                from router.live import fold_probs
+                probs = fold_probs(probs, settings.LIVE_THRESHOLD)[0]
             r["top2"] = sorted(probs, key=probs.get, reverse=True)[:2]
-            r["p_gold"] = probs[e["route"]]
+            r["p_gold"] = probs[gold]
             # LOW band falls back to GENERAL; blame the model's own argmax vs gold
             argmax = r["top2"][0]
-            if not r["correct"] and argmax != e["route"]:
-                r["blame"] = blame(vec, argmax, e["route"], mu)
+            if not r["correct"] and argmax != gold and not settings.TASK_ROUTES_ENABLED:
+                r["blame"] = blame(vec, argmax, gold, mu)     # per-signal blame is for the 7-way model
         elif plan.method == "lock" and not r["correct"]:
             r["lock_rule"] = ((td.get("lock") or {}).get("fired")) or "lock"
         rows.append(r)
@@ -199,7 +207,7 @@ def summarise(rows: list[dict]) -> dict:
         elif "lock_rule" in r:
             pushers["lock"] += 1
         elif r["method"] == "learned":
-            pushers["low-band fallback to GENERAL"] += 1
+            pushers["low-band fallback to GENERAL" if r["band"] == "LOW" else "learned (task routes; not attributed)"] += 1
         else:
             pushers[r["method"]] += 1
 
@@ -269,7 +277,7 @@ def write_report(rows: list[dict], summ: dict, label: str, path: Path) -> None:
     for r in errs:
         q = r["query"][:70].replace("|", "\\|").replace("\n", " ")
         why = r.get("lock_rule") or (", ".join(f"{k} {v:+.2f}" for k, v in sorted(r["blame"].items(), key=lambda kv: -kv[1])[:2])
-                                     if "blame" in r else ("LOW → GENERAL" if r["method"] == "learned" else r["method"]))
+                                     if "blame" in r else ("LOW → GENERAL" if r["band"] == "LOW" else r["method"]))
         L.append(f"| {('↩ ' if r['history'] else '') + q} | {r['gold']} | {r['pred']} | {r['band']} | {r['conf']:.2f} | "
                  f"{', '.join(r['slices']) or '·'} | {why} |")
     path.parent.mkdir(parents=True, exist_ok=True)

@@ -155,7 +155,7 @@ class ToolRouterStage:
         if settings.TOOLS_V2_ENABLED:
             body.pop("tools", None)
             body.pop("tool_choice", None)
-            await tool_loop.prepare(body, plan.route, ctx)
+            await tool_loop.prepare(body, plan.route, ctx, live=getattr(plan, "live", None))
             return None
         select_tools(body, plan.route, plan.confidence_band)
         return None
@@ -310,13 +310,13 @@ def _selection_policy() -> SelectionPolicy:
     )
 
 
-def _required_capabilities(route: str) -> frozenset[str]:
-    """In TOOL_MODE=native, routes whose tools are required (SEARCH/WEATHER) need a model
-    that can call them. In auto/resolve, mode A covers models that can't."""
+def _required_capabilities(route: str, live: str | None = None) -> frozenset[str]:
+    """In TOOL_MODE=native, routes whose tools are required (SEARCH/WEATHER, or a live need)
+    need a model that can call them. In auto/resolve, mode A covers models that can't."""
     if not settings.TOOLS_V2_ENABLED or settings.TOOL_MODE != "native":
         return frozenset()
     try:
-        p = get_tool_policy().for_route(route)
+        p = get_tool_policy().for_request(route, live)
     except (OSError, ValueError):
         return frozenset()
     return frozenset({"tools"}) if p is not None and p.required else frozenset()
@@ -336,7 +336,7 @@ async def _select_model(plan: ExecutionPlan, ctx: dict) -> None:
         plan.route.lower(), snapshot, _registry(), _selection_policy(),
         quality=quality_route and plan.confidence_band in ("HIGH", "LOCK"),
         is_available=get_breaker().is_available,
-        require=_required_capabilities(plan.route),
+        require=_required_capabilities(plan.route, getattr(plan, "live", None)),
     )
     if sel.model is None:
         log.warning("model_select: %s — keeping pinned model %s", sel.reason, plan.model)
