@@ -6,6 +6,10 @@ class Settings(BaseSettings):
     PORT: int = 11436
     AUTH_TOKEN: str = ""                      # if set, callers must send Authorization: Bearer <token>
 
+    # MCP: Host headers accepted at /mcp (DNS-rebinding protection). Add e.g.
+    # "tool-service:11436" when another container reaches it by name.
+    MCP_ALLOWED_HOSTS: str = "127.0.0.1:*,localhost:*,[::1]:*"
+
     SEARXNG_BASE_URL: str = "http://localhost:8088"
     WEATHER_API_URL: str = "https://wttr.in"
 

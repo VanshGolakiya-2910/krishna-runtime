@@ -193,6 +193,7 @@ Registry mode details:
   - A whole-reply JSON tool call written as text is recovered and never shown to the user.
 - **Registry mode** picks only tool-capable models for required routes.
 - **Service down:** the request proceeds without tools.
+- **MCP:** the tool service also serves the same tools at `/mcp` (Streamable HTTP) for agents and MCP clients. See `tool-service/README.md`.
 
 **Legacy (`TOOLS_ENABLED`, deploy):** SEARCH/WEATHER tools in `tools/builtin/`, registered via `@tool` in `tools/registry.py`. `InferenceStage._run_with_tools()` runs up to 3 rounds. To be removed once v2 is proven.
 

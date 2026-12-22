@@ -12,6 +12,7 @@ dependencies = [
     "trafilatura>=2.0",
     "sympy==1.14.0",
     "pint>=0.24",
+    "mcp==1.12.4",
 ]
 
 [dependency-groups]

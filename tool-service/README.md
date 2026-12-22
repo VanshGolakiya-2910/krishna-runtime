@@ -13,6 +13,7 @@ Krishna :11435 ──HTTP──▶ Tool service :11436 ──▶ SearXNG · web 
 | `GET /health` | status + tool names (no auth) |
 | `GET /tools[?names=a,b]` | Ollama/OpenAI function schemas, ready to send as `tools` |
 | `POST /execute` | `{"name", "arguments", "caller"}` → result (below) |
+| `/mcp` | the same tools over **MCP** (Streamable HTTP, stateless, JSON responses) |
 | `GET /openapi.json` · `/docs` | OpenAPI — Open WebUI can register this as a tool server |
 
 Every tool returns the same shape. Errors are messages a model can act on, never stack traces:
@@ -42,6 +43,32 @@ Code is written by a model that may have read attacker-controlled pages, so it's
 
 > The service needs Docker access to start containers, which is root-equivalent. Run it on a trusted host, bound to localhost / the Docker network, with `TOOLS_AUTH_TOKEN` set if anything else can reach it. Never mount the Docker socket into a container that runs untrusted code. Add gVisor (`--runtime runsc`) if other people ever get access.
 
+## MCP
+
+`/mcp` exposes exactly the tools in `GET /tools`, through the same `execute()`, with the same validation, limits, SSRF guard and sandbox (`tool_service/mcp_server.py`, official `mcp` SDK, low-level server).
+- **Results:** a successful call returns text plus `structuredContent` (the full result, including `sources`). A failure returns `isError: true` with a message the model can act on.
+- **Annotations:** every tool is marked read-only and non-destructive. Web tools are marked `openWorld`.
+- **DNS-rebinding protection:** only Host headers in `TOOLS_MCP_ALLOWED_HOSTS` are accepted (default: localhost). Anything else gets 421. Add `tool-service:11436` if a container reaches the service by name.
+- **Auth:** `TOOLS_AUTH_TOKEN` (Bearer) covers `/mcp` too.
+
+Register it with an MCP client, for example Claude Code:
+
+```bash
+claude mcp add --transport http krishna-tools http://127.0.0.1:11436/mcp
+# with auth:  --header "Authorization: Bearer $TOOLS_AUTH_TOKEN"
+```
+
+Open WebUI: Settings → Tools → add `http://<host>:11436/mcp` as an MCP (Streamable HTTP) server, or use the OpenAPI URL.
+
+Quick check without a client:
+```bash
+curl -s -X POST localhost:11436/mcp -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"calculator","arguments":{"expression":"3x+7=22"}}}'
+```
+
+> `run_python` over MCP means any MCP client you connect can run code in the sandbox. It is network-less and has no host access, but keep the endpoint on localhost or behind the token.
+
 ## Run it (dev)
 
 ```bash
@@ -50,7 +77,7 @@ uv sync
 docker build -t krishna-sandbox:latest sandbox/          # once, for run_python (~525 MB)
 docker compose -f dev/docker-compose.yml up -d           # local SearXNG on 127.0.0.1:8088
 uv run uvicorn tool_service.app:app --port 11436
-uv run pytest                                            # 48 tests; sandbox test skips without the image
+uv run pytest                                            # 56 tests; sandbox test skips without the image
 ```
 
 Then run Krishna with a dev profile (`laptop-cpu` / `gpu-8gb` set `TOOLS_V2_ENABLED=true`). If the service is down, Krishna answers without tools.
@@ -62,7 +89,6 @@ Settings are env vars with the `TOOLS_` prefix (`tool_service/config.py`): `TOOL
 One file in `tool_service/tools/`: a pydantic args model (its fields + descriptions *are* the schema the model sees) and an async function decorated with `@tool(name, description, Args, timeout_s=...)` returning `ToolResult`. Raise `ToolError("message for the model")` for expected failures. Import it in `tools/__init__.py`, add tests, then offer it to routes in Krishna's `config/tool_policy.yaml`.
 
 ## Not done yet
-- **MCP endpoint** (Streamable HTTP) so agents and other clients can mount the tools natively.
 - **Mode A (`/resolve`)** — pre-resolving tools for models that can't call them (the CPU deploy's 1–3B models).
 - Warm sandbox pool (each run currently pays ~0.2 s container start).
 - A tool-calling eval corpus (right tool? right args? did it help?).

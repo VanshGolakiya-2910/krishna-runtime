@@ -3,26 +3,40 @@
     GET  /health            liveness + registered tools
     GET  /tools             function schemas (OpenAI/Ollama format) for native tool calling
     POST /execute           {"name": ..., "arguments": {...}} → ToolResult
+    /mcp                    the same tools over MCP (Streamable HTTP) — see mcp_server.py
 
 Run: uv run uvicorn tool_service.app:app --port 11436
 """
 from __future__ import annotations
 
+import contextlib
 import hmac
 import logging
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from starlette.routing import Route
 
 from tool_service import tools  # noqa: F401 — registers tools
 from tool_service.config import settings
 from tool_service.contract import ToolResult, execute, registry
+from tool_service.mcp_server import MCPEndpoint, build_session_manager
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("tool_service")
 
-app = FastAPI(title="Krishna Tool Service", version="0.1.0")
+mcp_manager = build_session_manager()
+
+
+@contextlib.asynccontextmanager
+async def lifespan(_app):
+    async with mcp_manager.run():
+        yield
+
+
+app = FastAPI(title="Krishna Tool Service", version="0.1.0", lifespan=lifespan)
+app.router.routes.append(Route("/mcp", endpoint=MCPEndpoint(mcp_manager), methods=["GET", "POST", "DELETE"]))
 
 
 @app.middleware("http")
