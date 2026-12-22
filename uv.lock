@@ -803,6 +803,7 @@ dependencies = [
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "python-dotenv" },
+    { name = "pyyaml" },
     { name = "sympy" },
     { name = "uvicorn", extra = ["standard"] },
 ]
@@ -826,6 +827,7 @@ requires-dist = [
     { name = "pydantic", specifier = "==2.10.3" },
     { name = "pydantic-settings", specifier = "==2.7.0" },
     { name = "python-dotenv", specifier = "==1.0.1" },
+    { name = "pyyaml", specifier = "==6.0.5" },
     { name = "sympy", specifier = "==1.14.0" },
     { name = "uvicorn", extras = ["standard"], specifier = "==0.32.1" },
 ]

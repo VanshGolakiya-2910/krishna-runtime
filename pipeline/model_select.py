@@ -112,6 +112,7 @@ def select(
     *,
     quality: bool = False,
     is_available=lambda model: True,
+    require: frozenset[str] = frozenset(),
 ) -> Selection:
     """Rank installed models for `task`. `quality=True` (HIGH/LOCK on a quality route)
     applies the task's quality multipliers, so a bigger/unloaded model can win."""
@@ -128,6 +129,9 @@ def select(
             continue
         if policy.memory_budget_gb and info.size_gb * 1.2 > policy.memory_budget_gb:
             skipped.append(f"{name}(too big)")
+            continue
+        if require and not require <= info.capabilities:
+            skipped.append(f"{name}(no {','.join(sorted(require - info.capabilities))})")
             continue
         if not is_available(name):
             skipped.append(f"{name}(circuit open)")

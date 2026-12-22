@@ -1,0 +1,9 @@
+# Local dev dependencies for the tool service:  docker compose -f dev/docker-compose.yml up -d
+# The deploy has its own SearXNG; this is only for laptops / the GPU PC.
+services:
+  searxng:
+    image: searxng/searxng:2026.12.18-d370bd309
+    container_name: krishna-dev-searxng
+    ports: ["127.0.0.1:8088:8080"]
+    volumes: ["./searxng/settings.yml:/etc/searxng/settings.yml:ro"]
+    restart: unless-stopped

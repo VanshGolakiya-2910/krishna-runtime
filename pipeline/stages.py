@@ -32,6 +32,8 @@ from pipeline.fallback import get_available_model, set_request_chain
 from pipeline.model_catalog import get_catalog
 from pipeline.model_select import Registry, SelectionPolicy, think_param
 from pipeline.model_select import select as select_model
+from pipeline import tool_loop
+from pipeline.tool_client import get_policy as get_tool_policy
 from pipeline.execution_trace import ExecutionTrace, ToolCall
 
 log = logging.getLogger("krishna.pipeline")
@@ -149,6 +151,11 @@ class ToolRouterStage:
         return plan is not None
 
     async def run(self, body: dict, plan: ExecutionPlan | None, ctx: dict):
+        if settings.TOOLS_V2_ENABLED:
+            body.pop("tools", None)
+            body.pop("tool_choice", None)
+            await tool_loop.prepare(body, plan.route, ctx)
+            return None
         select_tools(body, plan.route, plan.confidence_band)
         return None
 
@@ -244,6 +251,11 @@ class InferenceStage:
 
         etrace.actual_model = body["model"]
 
+        offer = ctx.get("tools_v2") if settings.TOOLS_V2_ENABLED else None
+        if offer is not None:
+            response = await tool_loop.run(body, ollama, endpoint, route, offer, etrace=etrace)
+            return _finalize_trace(response, ctx, etrace)
+
         if settings.TOOLS_ENABLED and body.get("tools"):
             response = await _run_with_tools(body, ollama, endpoint, route=route, etrace=etrace)
             return _finalize_trace(response, ctx, etrace)
@@ -297,6 +309,17 @@ def _selection_policy() -> SelectionPolicy:
     )
 
 
+def _required_capabilities(route: str) -> frozenset[str]:
+    """Routes whose tools are required (SEARCH/WEATHER) need a model that can call them."""
+    if not settings.TOOLS_V2_ENABLED:
+        return frozenset()
+    try:
+        p = get_tool_policy().for_route(route)
+    except (OSError, ValueError):
+        return frozenset()
+    return frozenset({"tools"}) if p is not None and p.required else frozenset()
+
+
 async def _select_model(plan: ExecutionPlan, ctx: dict) -> None:
     """Registry mode: replace the pinned model with the best installed one for the task."""
     snapshot = await get_catalog().refresh(ctx["ollama"])
@@ -311,6 +334,7 @@ async def _select_model(plan: ExecutionPlan, ctx: dict) -> None:
         plan.route.lower(), snapshot, _registry(), _selection_policy(),
         quality=quality_route and plan.confidence_band in ("HIGH", "LOCK"),
         is_available=get_breaker().is_available,
+        require=_required_capabilities(plan.route),
     )
     if sel.model is None:
         log.warning("model_select: %s — keeping pinned model %s", sel.reason, plan.model)

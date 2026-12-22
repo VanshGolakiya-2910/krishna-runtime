@@ -17,6 +17,7 @@ dependencies = [
     "fastembed==0.8.0",
     # Phase 4: symbolic math solver — pure Python, ~40MB. Set MATH_SOLVER_ENABLED=true
     "sympy==1.14.0",
+    "pyyaml==6.0.5",
 ]
 
 [dependency-groups]

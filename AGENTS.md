@@ -181,7 +181,20 @@ Registry mode details:
 
 ### Tool Routing
 
-SEARCH/WEATHER: forced tool call — model always calls the tool. GENERAL/CODING/MATH/REASONING/CREATIVE: no tools. Tools are defined in `tools/builtin/`, registered via `@tool` decorator in `tools/registry.py`. The tool call loop in `InferenceStage._run_with_tools()` runs up to 3 rounds before stripping tools and forwarding the final request.
+**Tools v2 (`TOOLS_V2_ENABLED`, on in the dev profiles):** tools live in a separate service, `tool-service/` (its own README, pyproject, tests). Krishna only talks to it over HTTP (`pipeline/tool_client.py`).
+- **Which tools a route is offered:** `config/tool_policy.yaml`. The model decides whether to call them (native tool calling), and `pipeline/tool_loop.py` runs the loop.
+- **Streaming:** every round streams. Tool calls are executed via the service, and results go back to the model labelled as external data.
+- **Limits:** caps on rounds and tool time. After two failed calls in a row, tools are removed.
+- **Sources:** a sources footer lists the cited `[n]` sources.
+- **Required routes** (SEARCH, WEATHER) run their fallback tool if the model answers without calling one.
+- **Small-model guards:**
+  - Tools are sent only to models Ollama reports as `tools`-capable, and never to `weak_tool_callers`.
+  - `fetch_url` is offered only when the message contains a URL.
+  - A whole-reply JSON tool call written as text is recovered and never shown to the user.
+- **Registry mode** picks only tool-capable models for required routes.
+- **Service down:** the request proceeds without tools.
+
+**Legacy (`TOOLS_ENABLED`, deploy):** SEARCH/WEATHER tools in `tools/builtin/`, registered via `@tool` in `tools/registry.py`. `InferenceStage._run_with_tools()` runs up to 3 rounds. To be removed once v2 is proven.
 
 ### Feature Flags (`config/settings.py`)
 
@@ -201,6 +214,7 @@ All flags default to `False` except `SAFETY_ENABLED` and `INTERSTITIAL_ENABLED` 
 | `LEARNED_ROUTER_ENABLED` | learned router from `LEARNED_ROUTER_PATH` (`config/router_model.npz`); needs fastembed. When it decides, the reranker and LLM classifier are skipped |
 | `AUTH_ENABLED` | Bearer auth — `AUTH_TOKEN` for inference, `ADMIN_TOKEN` for `/api/krishna/*` admin routes |
 | `INTERSTITIAL_ENABLED` | streams "Searching the web..." style notices before slow ops (default on) |
+| `TOOLS_V2_ENABLED` | native tool calling via the tool service (`TOOL_SERVICE_URL`, `TOOL_SERVICE_TOKEN`, `TOOL_POLICY_PATH`); takes over from `TOOLS_ENABLED` |
 | `MODEL_SELECTION` | `pinned` (default) or `registry`; see Model Selection. Tuning: `MODEL_MEMORY_BUDGET_GB`, `MODEL_SWAP_PENALTY`, `MODEL_SIZE_PENALTY_PER_GB`, `MODEL_ALLOWLIST`, `MODEL_REGISTRY_PATH` |
 
 ### Middleware (`middleware/`, registered in `main.py`)

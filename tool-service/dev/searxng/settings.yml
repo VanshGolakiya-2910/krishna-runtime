@@ -1,0 +1,9 @@
+# Minimal SearXNG for local dev. JSON output is what the tool service reads.
+use_default_settings: true
+server:
+  secret_key: "dev-only-not-secret-change-me"   # local, bound to 127.0.0.1 only
+  limiter: false
+  image_proxy: false
+search:
+  formats: [html, json]
+  safe_search: 0

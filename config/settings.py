@@ -105,6 +105,13 @@ class Settings(BaseSettings):
     SEARXNG_BASE_URL:    str  = "http://localhost:8088"
     WEATHER_API_URL:     str  = "https://wttr.in"
 
+    # Tools v2 — native tool calling; tools run in the separate tool service (tool-service/).
+    # Which routes get which tools: TOOL_POLICY_PATH. Takes over from TOOLS_ENABLED when on.
+    TOOLS_V2_ENABLED:   bool = False
+    TOOL_SERVICE_URL:   str  = "http://localhost:11436"
+    TOOL_SERVICE_TOKEN: str  = ""
+    TOOL_POLICY_PATH:   str  = "config/tool_policy.yaml"
+
     # Tool executor (Phase 6) — per-tool defaults, overridable per @tool decorator
     TOOL_CACHE_TTL_SECONDS: int   = 300
     TOOL_MAX_RETRIES:       int   = 2

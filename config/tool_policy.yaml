@@ -1,0 +1,46 @@
+# Which tools the model is OFFERED per route (TOOLS_V2_ENABLED). The model decides whether
+# to call them (native tool calling); the tool service at TOOL_SERVICE_URL runs them.
+#
+#   tools:     names from the tool service's GET /tools. Unknown names are ignored.
+#   required:  if the model answers without calling any tool, run `fallback` once with the
+#              user's message and answer again with the result (replaces hard forcing).
+#   url_only:  tools offered only when the user's message contains a URL (default:
+#              [fetch_url] — small models otherwise invent URLs to fetch).
+#   hint:      one line appended to the system prompt while tools are offered. Keep it short
+#              and literal — these are 1.5–8b models.
+#
+# Tools are only sent to models whose Ollama capabilities include `tools`; otherwise the
+# request goes through without them. Routes not listed get no tools.
+
+routes:
+  SEARCH:
+    tools: [web_search, fetch_url, datetime]
+    required: true
+    fallback: {tool: web_search, arg: query}
+    hint: "Use web_search for current facts, then answer from the results and cite sources like [1]."
+  WEATHER:
+    tools: [get_weather, datetime]
+    required: true
+    hint: "Call get_weather with the city name. Answer from its result only."
+  MATH:
+    tools: [calculator]
+    hint: "Use calculator for exact arithmetic or algebra instead of computing in your head."
+  CODING:
+    tools: [run_python]
+    hint: "You can run Python with run_python to check code or compute results. Only when it helps."
+  REASONING:
+    tools: [calculator, datetime, web_search]
+  GENERAL:
+    # Offered only when the message has a link (url_only). Small models call any tool
+    # they're shown — llama3.2:3b fetched Wikipedia for "a fun fact about octopuses".
+    tools: [fetch_url]
+    hint: "Use fetch_url to read the link the user gave, then answer from it."
+
+# Ollama says these support tools, but they can't use them: qwen2.5-coder:1.5b sends the
+# tool's schema back as its arguments. They get no tools (answer directly, as before).
+weak_tool_callers: [qwen2.5-coder:1.5b, llama3.2:1b, qwen3:0.6b]
+
+limits:
+  max_rounds: 4            # model turns that may call tools; then tools are removed
+  max_tool_seconds: 60     # total tool time per request
+  max_result_chars: 6000   # per tool result sent back to the model
