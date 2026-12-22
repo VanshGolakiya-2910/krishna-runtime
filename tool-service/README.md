@@ -13,6 +13,7 @@ Krishna :11435 ──HTTP──▶ Tool service :11436 ──▶ SearXNG · web 
 | `GET /health` | status + tool names (no auth) |
 | `GET /tools[?names=a,b]` | Ollama/OpenAI function schemas, ready to send as `tools` |
 | `POST /execute` | `{"name", "arguments", "caller"}` → result (below) |
+| `POST /resolve` | mode A: pre-run tools for models that can't call them (below) |
 | `/mcp` | the same tools over **MCP** (Streamable HTTP, stateless, JSON responses) |
 | `GET /openapi.json` · `/docs` | OpenAPI — Open WebUI can register this as a tool server |
 
@@ -42,6 +43,26 @@ This machine can reach Ollama, Docker networks, the router's admin API and the L
 Code is written by a model that may have read attacker-controlled pages, so it's treated as hostile. Each run: `--network none`, `--read-only` root + 64 MB tmpfs, **no host mounts**, `--cap-drop ALL`, `no-new-privileges`, user `nobody`, 256 MB memory (no swap), 1 CPU, 64 pids, 20 s wall clock, output capped at 1 MB (container killed on flood). Code goes in on stdin. Red-teamed: network, Ollama, host filesystem, root writes, fork bomb, memory bomb, infinite loop, output flood, Docker socket — all contained, no containers left behind.
 
 > The service needs Docker access to start containers, which is root-equivalent. Run it on a trusted host, bound to localhost / the Docker network, with `TOOLS_AUTH_TOKEN` set if anything else can reach it. Never mount the Docker socket into a container that runs untrusted code. Add gVisor (`--runtime runsc`) if other people ever get access.
+
+## Mode A: `/resolve` (models that can't call tools)
+
+Krishna sends the conversation, the tools its policy allows for the route, and which are required. Then:
+1. **Pick tools:** each candidate runs only if its **arguments can be extracted** from the text. Examples: a city for `get_weather`, an expression for `calculator`, a link for `fetch_url`, a date question for `datetime`. An optional `web_search` also needs a sign of fresh information (recency words, or a recent year).
+2. **Run them** in parallel and return one `<tool_results>` block, labelled as data rather than instructions, with source numbers that are unique across tools.
+
+There's no semantic classifier, because the semantic decision is already made: Krishna's learned router picks the route, and the policy only offers weather tools on WEATHER. A story about rain in London routes to CREATIVE and gets no tools. What's left is argument extraction, which is deterministic and measurable:
+
+| Set | Cases | Precision | Recall | Exact |
+|---|---|---|---|---|
+| `tests/resolve_corpus.yaml` (rules were tuned on it; gated ≥ 0.95) | 44 | 1.000 | 1.000 | 44/44 |
+| `tests/resolve_heldout.yaml` (written after tuning, report only) | 20 | 1.000 | 0.933 | 19/20 |
+
+Known miss: "calculate 15% tip on 2340" (the "x% tip on y" phrasing). Add real misses to the corpus, not the held-out set.
+
+```bash
+curl -s localhost:11436/resolve -H 'Content-Type: application/json' -d \
+  '{"messages":[{"role":"user","content":"will it rain in Pune tomorrow?"}],"tools":["get_weather","datetime"],"required":["get_weather"]}'
+```
 
 ## MCP
 
@@ -77,7 +98,7 @@ uv sync
 docker build -t krishna-sandbox:latest sandbox/          # once, for run_python (~525 MB)
 docker compose -f dev/docker-compose.yml up -d           # local SearXNG on 127.0.0.1:8088
 uv run uvicorn tool_service.app:app --port 11436
-uv run pytest                                            # 56 tests; sandbox test skips without the image
+uv run pytest                                            # 110 tests; sandbox test skips without the image
 ```
 
 Then run Krishna with a dev profile (`laptop-cpu` / `gpu-8gb` set `TOOLS_V2_ENABLED=true`). If the service is down, Krishna answers without tools.
@@ -89,6 +110,5 @@ Settings are env vars with the `TOOLS_` prefix (`tool_service/config.py`): `TOOL
 One file in `tool_service/tools/`: a pydantic args model (its fields + descriptions *are* the schema the model sees) and an async function decorated with `@tool(name, description, Args, timeout_s=...)` returning `ToolResult`. Raise `ToolError("message for the model")` for expected failures. Import it in `tools/__init__.py`, add tests, then offer it to routes in Krishna's `config/tool_policy.yaml`.
 
 ## Not done yet
-- **Mode A (`/resolve`)** — pre-resolving tools for models that can't call them (the CPU deploy's 1–3B models).
 - Warm sandbox pool (each run currently pays ~0.2 s container start).
 - A tool-calling eval corpus (right tool? right args? did it help?).

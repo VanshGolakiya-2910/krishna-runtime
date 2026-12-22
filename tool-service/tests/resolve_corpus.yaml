@@ -1,0 +1,73 @@
+# Mode A argument-extraction corpus. Each case: what the router-chosen policy offers
+# (tools/required, mirroring Krishna's config/tool_policy.yaml for that route), the user's
+# turns, and what should run. `expect` lists tool → args that must match (subset; string
+# values compared case-insensitively, `~` prefix = substring). `none: true` = nothing runs.
+#
+# Policies used (route → offered tools):
+#   SEARCH:    [web_search, fetch_url, datetime]  required [web_search]
+#   WEATHER:   [get_weather, datetime]            required [get_weather]
+#   MATH:      [calculator]
+#   REASONING: [calculator, datetime, web_search]
+#   GENERAL:   [fetch_url]
+
+policies:
+  SEARCH: {tools: [web_search, fetch_url, datetime], required: [web_search]}
+  WEATHER: {tools: [get_weather, datetime], required: [get_weather]}
+  MATH: {tools: [calculator]}
+  REASONING: {tools: [calculator, datetime, web_search]}
+  GENERAL: {tools: [fetch_url]}
+
+cases:
+  # ── SEARCH ─────────────────────────────────────────────────────────────
+  - {route: SEARCH, turns: ["what is the latest stable version of Ollama?"], expect: {web_search: {query: "what is the latest stable version of Ollama"}}}
+  - {route: SEARCH, turns: ["search the web: who won the 2026 FIFA World Cup final?"], expect: {web_search: {query: "who won the 2026 FIFA World Cup final"}}}
+  - {route: SEARCH, turns: ["can you look up the population of Japan"], expect: {web_search: {query: "the population of Japan"}}}
+  - {route: SEARCH, turns: ["Google: RTX 5070 price in India"], expect: {web_search: {query: "RTX 5070 price in India"}}}
+  - {route: SEARCH, turns: ["who won the 2022 world cup?", "and who scored in the final?"], expect: {web_search: {query: "~who won the 2022 world cup"}}}
+  - {route: SEARCH, turns: ["latest news about SpaceX Starship", "what happened to it last week?"], expect: {web_search: {query: "~SpaceX Starship"}}}
+  - {route: SEARCH, turns: ["who is the prime minister of the UK?", "how old is he?"], expect: {web_search: {query: "~prime minister of the UK"}}}
+  - {route: SEARCH, turns: ["what's the date today?"], expect: {datetime: {operation: now}}}             # datetime answers it; no search
+  - {route: SEARCH, turns: ["how many days until 25 December?"], expect: {datetime: {operation: difference}}}
+  - {route: SEARCH, turns: ["what does this article say about llama 4? https://example.com/news/llama4"], expect: {fetch_url: {url: "https://example.com/news/llama4"}, web_search: {}}}
+  - {route: SEARCH, turns: ["what's today's date and the latest news about SpaceX?"], expect: {datetime: {operation: now}, web_search: {query: "~SpaceX"}}}
+  - {route: SEARCH, turns: ["current bitcoin price in USD"], expect: {web_search: {query: "current bitcoin price in USD"}}}
+  - {route: SEARCH, turns: ["what time is it in Tokyo right now?"], expect: {datetime: {operation: now, timezone: "Tokyo"}}}
+
+  # ── WEATHER ────────────────────────────────────────────────────────────
+  - {route: WEATHER, turns: ["what's the weather in Surat right now?"], expect: {get_weather: {location: "Surat", day: 0}}}
+  - {route: WEATHER, turns: ["will it rain in Pune tomorrow?"], expect: {get_weather: {location: "Pune", day: 1}}}
+  - {route: WEATHER, turns: ["Mumbai weather"], expect: {get_weather: {location: "Mumbai"}}}
+  - {route: WEATHER, turns: ["How's the weather like in New York City today?"], expect: {get_weather: {location: "New York City", day: 0}}}
+  - {route: WEATHER, turns: ["forecast for London, UK the day after tomorrow"], expect: {get_weather: {location: "London, UK", day: 2}}}
+  - {route: WEATHER, turns: ["is it cold in Delhi this morning"], expect: {get_weather: {location: "Delhi"}}}
+  - {route: WEATHER, turns: ["temperature in San Francisco?"], expect: {get_weather: {location: "San Francisco"}}}
+  - {route: WEATHER, turns: ["weather in Ahmedabad?", "and tomorrow?"], expect: {get_weather: {location: "Ahmedabad", day: 1}}}
+  - {route: WEATHER, turns: ["Paris weather tomorrow"], expect: {get_weather: {location: "Paris", day: 1}}}
+  - {route: WEATHER, turns: ["will I need an umbrella today?"], none: true}            # no city → don't guess
+  - {route: WEATHER, turns: ["what's the weather like?"], none: true}
+
+  # ── MATH ───────────────────────────────────────────────────────────────
+  - {route: MATH, turns: ["what is 37.5% of 2489 plus 17^3?"], expect: {calculator: {expression: "~(37.5/100*2489) + 17^3"}}}
+  - {route: MATH, turns: ["solve 3x + 7 = 22"], expect: {calculator: {expression: "3x + 7 = 22", operation: solve}}}
+  - {route: MATH, turns: ["find the roots of x^2 - 5x + 6 = 0"], expect: {calculator: {operation: solve}}}
+  - {route: MATH, turns: ["what's 1,234 times 5,678?"], expect: {calculator: {expression: "1234 * 5678"}}}
+  - {route: MATH, turns: ["square root of 144 plus 12"], expect: {calculator: {expression: "~sqrt(144)"}}}
+  - {route: MATH, turns: ["(15 + 27) * 3 / 7"], expect: {calculator: {expression: "(15 + 27) * 3 / 7"}}}
+  - {route: MATH, turns: ["12 divided by 4 minus 1"], expect: {calculator: {expression: "12 / 4 - 1"}}}
+  - {route: MATH, turns: ["what is 2 to the power of 32"], expect: {calculator: {expression: "2 ** 32"}}}
+  - {route: MATH, turns: ["explain what a derivative is"], none: true}
+  - {route: MATH, turns: ["prove that the square root of 2 is irrational"], none: true}
+  - {route: MATH, turns: ["what is the integral of x squared"], none: true}            # symbolic words, no numbers: let the model explain
+
+  # ── REASONING ──────────────────────────────────────────────────────────
+  - {route: REASONING, turns: ["If I invest 50000 at 7% for 10 years, is 50000 * 1.07^10 enough to buy a 90000 car?"], expect: {calculator: {expression: "~50000 * 1.07^10"}}}
+  - {route: REASONING, turns: ["should I learn Rust or Go first? think it through"], none: true}
+  - {route: REASONING, turns: ["compare the pros and cons of renting vs buying between 2020-2024"], none: true}   # year range ≠ subtraction
+  - {route: REASONING, turns: ["what day of the week is it, and should I schedule the launch for Friday?"], expect: {datetime: {operation: now}}}
+
+  # ── GENERAL ────────────────────────────────────────────────────────────
+  - {route: GENERAL, turns: ["what does this page say? https://example.com"], expect: {fetch_url: {url: "https://example.com", question: "what does this page say?"}}}
+  - {route: GENERAL, turns: ["summarise https://en.wikipedia.org/wiki/Octopus."], expect: {fetch_url: {url: "https://en.wikipedia.org/wiki/Octopus"}}}
+  - {route: GENERAL, turns: ["tell me a fun fact about octopuses"], none: true}
+  - {route: GENERAL, turns: ["hi, how are you?"], none: true}
+  - {route: GENERAL, turns: ["write me a haiku about rain in London"], none: true}

@@ -22,6 +22,8 @@ class FakeTools:
 
     def __init__(self, results=None, down=False):
         self.calls = []
+        self.resolved = []
+        self.resolve_result = {"context": None, "sources": [], "ran": [], "skipped": []}
         self.results = results or {}
         self.down = down
 
@@ -29,6 +31,12 @@ class FakeTools:
         if self.down:
             raise tool_client.ToolServiceError("down")
         return [schema(n) for n in names]
+
+    async def resolve(self, messages, tools, required, timeout):
+        self.resolved.append((tools, required))
+        if self.down:
+            return None
+        return self.resolve_result
 
     async def execute(self, name, arguments, timeout):
         self.calls.append((name, arguments))
@@ -235,8 +243,12 @@ async def test_prepare_skips_models_without_tools(tools, monkeypatch):
     from pipeline.model_select import ModelInfo
     monkeypatch.setattr(tool_loop, "get_catalog", lambda: FakeCatalog(ModelInfo("qwen2-math:1.5b", 1.0, frozenset({"completion"}))))
     ctx = {"ollama": None}
+    monkeypatch.setattr(tool_loop.settings, "TOOL_MODE", "native")
     await tool_loop.prepare(body(), "MATH", ctx)
-    assert "tools_v2" not in ctx
+    assert "tools_v2" not in ctx                         # native only: no tools
+    monkeypatch.setattr(tool_loop.settings, "TOOL_MODE", "auto")
+    await tool_loop.prepare(body(), "MATH", ctx)
+    assert ctx["tools_v2"].mode == "resolve" and ctx["tools_v2"].candidates == ("calculator",)
 
 
 @pytest.mark.asyncio
@@ -326,3 +338,75 @@ async def test_weak_tool_callers_get_no_tools(tools, monkeypatch):
     b["model"] = "qwen2.5-coder:1.5b"
     await tool_loop.prepare(b, "CODING", ctx)
     assert "tools_v2" not in ctx
+
+
+
+# ── mode A ──────────────────────────────────────────────────────────────────
+
+def resolve_offer(tools=("web_search",), required=True):
+    return ToolOffer(RoutePolicy(tuple(tools), required, "web_search" if required else None, "query"),
+                     Limits(), [], mode="resolve", candidates=tuple(tools))
+
+
+@pytest.mark.asyncio
+async def test_mode_a_injects_results_streams_and_cites(tools):
+    tools.resolve_result = {
+        "context": "<tool_results>\n<web_search>[1] Spain won 1-0</web_search>\n</tool_results>",
+        "sources": [{"n": 1, "title": "Final", "url": "https://wc.example/final"},
+                    {"n": 2, "title": "Other", "url": "https://other.example"}],
+        "ran": [{"tool": "web_search", "args": {"query": "q"}, "ok": True, "latency_ms": 900.0, "result_chars": 30}],
+        "skipped": []}
+    ollama = FakeOllama([answer_chunks("Spain won [1].")])
+    etrace = ExecutionTrace()
+    async with ollama.client() as c:
+        chunks = await collect(await tool_loop.run(body("who won the final?"), c, "/api/chat", "SEARCH",
+                                                   resolve_offer(), etrace))
+    assert tools.resolved == [(["web_search"], ["web_search"])]
+    sent = ollama.requests[0]
+    assert "tools" not in sent and len(ollama.requests) == 1               # one model turn
+    assert sent["messages"][-1]["content"].startswith("<tool_results>")
+    assert sent["messages"][-1]["content"].endswith("Question: who won the final?")
+    out = text_of(chunks)
+    assert out.startswith("_Looking that up..._") and "Spain won [1]." in out
+    assert "wc.example/final" in out and "other.example" not in out
+    assert chunks[-1]["done"] is True and [t.name for t in etrace.tool_calls] == ["web_search"]
+
+
+@pytest.mark.asyncio
+async def test_mode_a_nothing_resolved_answers_plainly(tools):
+    ollama = FakeOllama([answer_chunks("Hello!")])
+    async with ollama.client() as c:
+        chunks = await collect(await tool_loop.run(body("hi"), c, "/api/chat", "MATH",
+                                                   resolve_offer(("calculator",), required=False)))
+    assert text_of(chunks) == "Hello!"
+    assert ollama.requests[0]["messages"][-1]["content"] == "hi"
+
+
+@pytest.mark.asyncio
+async def test_mode_a_service_down_still_answers(tools):
+    tools.down = True
+    ollama = FakeOllama([answer_chunks("From memory.")])
+    async with ollama.client() as c:
+        chunks = await collect(await tool_loop.run(body("latest news"), c, "/api/chat", "SEARCH", resolve_offer()))
+    assert "From memory." in text_of(chunks)
+
+
+@pytest.mark.asyncio
+async def test_mode_a_non_stream(tools):
+    tools.resolve_result = {"context": "<tool_results>x</tool_results>", "ran": [], "skipped": [],
+                            "sources": [{"n": 1, "title": "T", "url": "https://t.example"}]}
+    ollama = FakeOllama([answer_chunks("Answer [1]")])
+    async with ollama.client() as c:
+        rsp = await tool_loop.run(body("q", stream=False), c, "/api/chat", "SEARCH", resolve_offer())
+    content = json.loads(rsp.body)["message"]["content"]
+    assert content.startswith("Answer [1]") and "t.example" in content
+
+
+@pytest.mark.asyncio
+async def test_resolve_mode_never_offers_run_python(tools, monkeypatch):
+    monkeypatch.setattr(tool_loop.settings, "TOOL_MODE", "resolve")
+    ctx = {"ollama": None}
+    await tool_loop.prepare(body("run this"), "CODING", ctx)
+    assert "tools_v2" not in ctx
+    await tool_loop.prepare(body("latest news"), "SEARCH", ctx)
+    assert ctx["tools_v2"].mode == "resolve" and "web_search" in ctx["tools_v2"].candidates

@@ -238,3 +238,39 @@ def test_sandbox_live_containment():
 def test_result_model_roundtrip():
     r = ToolResult(ok=True, tool="t", content="c")
     assert ToolResult.model_validate(r.model_dump()) == r
+
+
+@pytest.mark.parametrize("station,expect", [
+    ("Salabatpura", "Weather in Surat (nearest station: Salabatpura, India) now"),
+    ("Surat", "Weather in Surat now"),
+])
+def test_weather_names_the_requested_place(monkeypatch, station, expect):
+    from tool_service.tools import weather
+
+    payload = {"nearest_area": [{"areaName": [{"value": station}], "country": [{"value": "India"}]}],
+               "current_condition": [{"weatherDesc": [{"value": "Clear"}], "temp_C": "20", "FeelsLikeC": "19",
+                                      "humidity": "40", "windspeedKmph": "5", "precipMM": "0"}]}
+
+    class Rsp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return payload
+
+    class C:
+        def __init__(self, *a, **k):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *e):
+            return False
+
+        async def get(self, *a, **k):
+            return Rsp()
+
+    monkeypatch.setattr(weather.httpx, "AsyncClient", C)
+    r = run(execute("get_weather", {"location": "Surat"}))
+    assert r.content.startswith(expect)

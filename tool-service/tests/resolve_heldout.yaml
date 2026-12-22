@@ -1,0 +1,24 @@
+# Held-out cases: written AFTER the rules were tuned on resolve_corpus.yaml, measured once,
+# never tuned on (expectations for date-only questions changed 2026-12-22 as a spec
+# decision — datetime answers them, no web search — not to fit the rules). Report only (test_resolve.py prints the score; no gate).
+cases:
+  - {route: SEARCH, turns: ["who is the current CEO of OpenAI?"], expect: {web_search: {query: "~CEO of OpenAI"}}}
+  - {route: SEARCH, turns: ["find me reviews of the Pixel 10"], expect: {web_search: {query: "~reviews of the Pixel 10"}}}
+  - {route: SEARCH, turns: ["what's the exchange rate from USD to INR today"], expect: {web_search: {query: "~USD to INR"}}}
+  - {route: SEARCH, turns: ["tell me about the new Qwen4 models", "are they any good for coding?"], expect: {web_search: {query: "~Qwen4"}}}
+  - {route: SEARCH, turns: ["what year is it?"], expect: {datetime: {operation: now}}}             # datetime answers it; no search
+  - {route: WEATHER, turns: ["Is it going to snow in Shimla tomorrow?"], expect: {get_weather: {location: "Shimla", day: 1}}}
+  - {route: WEATHER, turns: ["Bangalore temperature now"], expect: {get_weather: {location: "Bangalore", day: 0}}}
+  - {route: WEATHER, turns: ["what should I wear in Berlin this weekend?"], expect: {get_weather: {location: "Berlin"}}}
+  - {route: WEATHER, turns: ["How humid is it in Chennai?"], expect: {get_weather: {location: "Chennai"}}}
+  - {route: WEATHER, turns: ["weather?"], none: true}
+  - {route: MATH, turns: ["calculate 15% tip on 2340"], expect: {calculator: {expression: "~2340"}}}
+  - {route: MATH, turns: ["what's 7 cubed minus 100"], expect: {calculator: {expression: "7 ** 3 - 100"}}}
+  - {route: MATH, turns: ["solve for x: 5x - 3 = 2x + 9"], expect: {calculator: {operation: solve}}}
+  - {route: MATH, turns: ["how do I compute compound interest?"], none: true}
+  - {route: MATH, turns: ["999 * 999"], expect: {calculator: {expression: "999 * 999"}}}
+  - {route: REASONING, turns: ["is it worth upgrading from an RTX 3060 to a 5070 for local LLMs?"], none: true}
+  - {route: REASONING, turns: ["If a train leaves at 3pm going 80 km/h, how long for 340 km? 340 / 80"], expect: {calculator: {expression: "340 / 80"}}}
+  - {route: REASONING, turns: ["what were the main causes of the 2008 financial crisis?"], none: true}
+  - {route: GENERAL, turns: ["can you check https://github.com/ollama/ollama and tell me what it is"], expect: {fetch_url: {url: "https://github.com/ollama/ollama"}}}
+  - {route: GENERAL, turns: ["what's your favourite colour?"], none: true}

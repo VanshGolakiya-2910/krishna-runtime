@@ -111,6 +111,9 @@ class Settings(BaseSettings):
     TOOL_SERVICE_URL:   str  = "http://localhost:11436"
     TOOL_SERVICE_TOKEN: str  = ""
     TOOL_POLICY_PATH:   str  = "config/tool_policy.yaml"
+    # auto: native tool calling for models that can, mode A (service pre-runs tools) for the rest.
+    # native: never pre-resolve.  resolve: always pre-resolve (fastest on CPU — one model turn).
+    TOOL_MODE:          str  = "auto"
 
     # Tool executor (Phase 6) — per-tool defaults, overridable per @tool decorator
     TOOL_CACHE_TTL_SECONDS: int   = 300

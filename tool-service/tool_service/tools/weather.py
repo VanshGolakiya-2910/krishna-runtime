@@ -33,7 +33,10 @@ async def get_weather(args: WeatherArgs) -> ToolResult:
         raise ToolError(f"Weather service unavailable ({type(e).__name__}).")
 
     area = (d.get("nearest_area") or [{}])[0]
-    place = ", ".join(x[0]["value"] for x in (area.get("areaName"), area.get("country")) if x) or loc
+    station = ", ".join(x[0]["value"] for x in (area.get("areaName"), area.get("country")) if x)
+    # Name the place the user asked about; wttr's nearest station is often a suburb
+    # ("Salabatpura" for Surat) and small models then "correct" the user.
+    place = loc if not station or loc.lower() in station.lower() else f"{loc} (nearest station: {station})"
     if args.day == 0:
         cur = (d.get("current_condition") or [{}])[0]
         text = (f"Weather in {place} now: {cur.get('weatherDesc', [{}])[0].get('value', '?')}, "

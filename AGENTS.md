@@ -192,6 +192,11 @@ Registry mode details:
   - `fetch_url` is offered only when the message contains a URL.
   - A whole-reply JSON tool call written as text is recovered and never shown to the user.
 - **Registry mode** picks only tool-capable models for required routes.
+- **Mode A (`TOOL_MODE`):** for models that can't call tools.
+  - The service's `/resolve` pre-runs tools: it extracts arguments from the text and runs a tool only if they're found.
+  - Krishna puts the `<tool_results>` block right before the question, so the answer takes one model turn.
+  - In `auto` (default), mode A is used for models without the `tools` capability and for `weak_tool_callers`. `native` turns it off; `resolve` forces it.
+  - Mode A never runs `run_python`. Extraction is measured on `tool-service/tests/resolve_corpus.yaml` (gated) and `resolve_heldout.yaml` (report only, never tune on it).
 - **Service down:** the request proceeds without tools.
 - **MCP:** the tool service also serves the same tools at `/mcp` (Streamable HTTP) for agents and MCP clients. See `tool-service/README.md`.
 
@@ -215,7 +220,7 @@ All flags default to `False` except `SAFETY_ENABLED` and `INTERSTITIAL_ENABLED` 
 | `LEARNED_ROUTER_ENABLED` | learned router from `LEARNED_ROUTER_PATH` (`config/router_model.npz`); needs fastembed. When it decides, the reranker and LLM classifier are skipped |
 | `AUTH_ENABLED` | Bearer auth — `AUTH_TOKEN` for inference, `ADMIN_TOKEN` for `/api/krishna/*` admin routes |
 | `INTERSTITIAL_ENABLED` | streams "Searching the web..." style notices before slow ops (default on) |
-| `TOOLS_V2_ENABLED` | native tool calling via the tool service (`TOOL_SERVICE_URL`, `TOOL_SERVICE_TOKEN`, `TOOL_POLICY_PATH`); takes over from `TOOLS_ENABLED` |
+| `TOOLS_V2_ENABLED` | tools via the tool service (`TOOL_SERVICE_URL`, `TOOL_SERVICE_TOKEN`, `TOOL_POLICY_PATH`); takes over from `TOOLS_ENABLED`. `TOOL_MODE`: `auto` (default) / `native` / `resolve` (mode A) |
 | `MODEL_SELECTION` | `pinned` (default) or `registry`; see Model Selection. Tuning: `MODEL_MEMORY_BUDGET_GB`, `MODEL_SWAP_PENALTY`, `MODEL_SIZE_PENALTY_PER_GB`, `MODEL_ALLOWLIST`, `MODEL_REGISTRY_PATH` |
 
 ### Middleware (`middleware/`, registered in `main.py`)

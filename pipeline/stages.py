@@ -310,8 +310,9 @@ def _selection_policy() -> SelectionPolicy:
 
 
 def _required_capabilities(route: str) -> frozenset[str]:
-    """Routes whose tools are required (SEARCH/WEATHER) need a model that can call them."""
-    if not settings.TOOLS_V2_ENABLED:
+    """In TOOL_MODE=native, routes whose tools are required (SEARCH/WEATHER) need a model
+    that can call them. In auto/resolve, mode A covers models that can't."""
+    if not settings.TOOLS_V2_ENABLED or settings.TOOL_MODE != "native":
         return frozenset()
     try:
         p = get_tool_policy().for_route(route)

@@ -50,6 +50,8 @@ class ToolOffer:
     tool_seconds: float = 0.0
     tools_used: int = 0
     fail_streak: int = 0
+    mode: str = "native"                        # native | resolve (mode A)
+    candidates: tuple[str, ...] = ()            # mode A: tools the service may pre-run
 
 
 async def prepare(body: dict, route: str, ctx: dict) -> None:
@@ -66,19 +68,30 @@ async def prepare(body: dict, route: str, ctx: dict) -> None:
     if policy is None:
         return
     model = body.get("model", "")
-    if model in policy_all.weak_tool_callers or model.split(":")[0] + ":latest" in policy_all.weak_tool_callers:
-        log.info("tool_loop: %s is listed as a weak tool caller — route %s goes without", model, route)
-        return
-    catalog = get_catalog()
-    await catalog.refresh(ctx["ollama"])
-    info = catalog.info(model)
-    if info is not None and not info.tools:
-        log.info("tool_loop: %s can't call tools — route %s goes without", model, route)
-        return
+    mode = settings.TOOL_MODE
+    weak = model in policy_all.weak_tool_callers or model.split(":")[0] + ":latest" in policy_all.weak_tool_callers
+    if mode != "resolve":
+        catalog = get_catalog()
+        await catalog.refresh(ctx["ollama"])
+        info = catalog.info(model)
+        can_call = not weak and (info is None or info.tools)
+        if not can_call:
+            if mode == "native":
+                log.info("tool_loop: %s can't call tools (TOOL_MODE=native) — route %s goes without", model, route)
+                return
+            mode = "resolve"
+        else:
+            mode = "native"
     names = policy.tools
     if policy.url_only and not _URL.search(_last_user_text(body["messages"])):
         names = tuple(n for n in names if n not in policy.url_only)
+    if mode == "resolve":
+        names = tuple(n for n in names if n != "run_python")      # needs a model to write the code
     if not names:
+        return
+    if mode == "resolve":
+        log.info("tool_loop: route %s model %s → mode A (pre-resolve %s)", route, model, ", ".join(names))
+        ctx["tools_v2"] = ToolOffer(policy, policy_all.limits, [], mode="resolve", candidates=names)
         return
     try:
         schemas = await get_client().schemas(names)
@@ -219,6 +232,8 @@ def _tools_unsupported(status: int, text: str) -> bool:
 
 async def run(body: dict, ollama: httpx.AsyncClient, endpoint: str, route: str,
               offer: ToolOffer, etrace: ExecutionTrace | None = None):
+    if offer.mode == "resolve":
+        return await run_resolved(body, ollama, endpoint, route, offer, etrace)
     stream = body.get("stream", True)
     model = body.get("model", "unknown")
     messages = _with_hint(body["messages"], offer.policy.hint)
@@ -384,5 +399,111 @@ async def run(body: dict, ollama: httpx.AsyncClient, endpoint: str, route: str,
                         yield line.encode() + b"\n"
         except httpx.HTTPError as e:
             yield _chunk(model, f"Sorry — the connection to the model failed ({type(e).__name__}).", done=True)
+
+    return StreamingResponse(gen(), media_type="application/x-ndjson")
+
+
+# ── mode A: the service pre-runs tools, the model just reads the results ─────
+
+def _inject_context(messages: list[dict], context: str) -> list[dict]:
+    """Put the results right before the question, in the user's turn — 1–3B models
+    follow that far more reliably than a distant system message."""
+    msgs = copy.deepcopy(messages)
+    for m in reversed(msgs):
+        if m.get("role") == "user":
+            q = m.get("content", "")
+            if isinstance(q, list):
+                q = " ".join(p.get("text", "") for p in q if isinstance(p, dict))
+            m["content"] = f"{context}\n\nQuestion: {q}"
+            break
+    return msgs
+
+
+async def _resolve(body: dict, offer: ToolOffer, etrace: ExecutionTrace | None) -> dict | None:
+    p = offer.policy
+    required = [p.fallback_tool] if p.required and p.fallback_tool in offer.candidates else []
+    res = await get_client().resolve(body["messages"], list(offer.candidates), required,
+                                     timeout=offer.limits.max_tool_seconds)
+    if res is None:
+        return None
+    for r in res.get("ran", []):
+        log.info("tool_loop: resolved %s ok=%s %.0fms args=%s", r["tool"], r["ok"], r["latency_ms"], r["args"])
+        if etrace is not None:
+            etrace.tool_calls.append(ToolCall(name=r["tool"], latency_ms=r["latency_ms"], success=r["ok"],
+                                              result_chars=r.get("result_chars", 0)))
+    return res
+
+
+def _likely_notice(body: dict, offer: ToolOffer) -> str | None:
+    text = _last_user_text(body["messages"])
+    if "fetch_url" in offer.candidates and _URL.search(text):
+        return _NOTICES["fetch_url"]
+    if offer.policy.required and offer.policy.fallback_tool == "web_search":
+        return "Looking that up..."               # shown before we know which tools will run
+    if "get_weather" in offer.candidates and offer.policy.required:
+        return _NOTICES["get_weather"]
+    return None
+
+
+async def run_resolved(body: dict, ollama: httpx.AsyncClient, endpoint: str, route: str,
+                       offer: ToolOffer, etrace: ExecutionTrace | None = None):
+    stream = body.get("stream", True)
+    model = body.get("model", "unknown")
+    timeout = get_timeout(route).as_httpx()
+    breaker = get_breaker()
+
+    def request_body(res: dict | None) -> dict:
+        req = {k: v for k, v in body.items() if k not in ("tools", "tool_choice")}
+        if res and res.get("context"):
+            req["messages"] = _inject_context(body["messages"], res["context"])
+        return req
+
+    if not stream:
+        res = await _resolve(body, offer, etrace)
+        try:
+            rsp = await ollama.post(endpoint, json=request_body(res), timeout=timeout)
+        except httpx.HTTPError as e:
+            breaker.record_failure(model)
+            return JSONResponse({"error": type(e).__name__}, status_code=502)
+        if rsp.status_code != 200:
+            return JSONResponse(rsp.json(), status_code=rsp.status_code)
+        breaker.record_success(model)
+        data = rsp.json()
+        footer = _sources_footer((res or {}).get("sources") or [], data.get("message", {}).get("content", ""))
+        if footer:
+            data.setdefault("message", {})["content"] = data["message"].get("content", "") + footer
+        return JSONResponse(data)
+
+    async def gen():
+        note = _likely_notice(body, offer)
+        if note and interstitial.should_emit():
+            yield _chunk(model, f"_{note}_\n\n")
+        res = await _resolve(body, offer, etrace)
+        answer = ""
+        try:
+            async with ollama.stream("POST", endpoint, json=request_body(res), timeout=timeout) as rsp:
+                if rsp.status_code != 200:
+                    await rsp.aread()
+                    yield _chunk(model, f"Sorry — the model returned an error ({rsp.status_code}).", done=True)
+                    return
+                breaker.record_success(model)
+                async for line in rsp.aiter_lines():
+                    if not line.strip():
+                        continue
+                    try:
+                        chunk = json.loads(line)
+                    except ValueError:
+                        continue
+                    if chunk.get("done"):
+                        footer = _sources_footer((res or {}).get("sources") or [], answer)
+                        if footer:
+                            yield _chunk(model, footer)
+                        yield line.encode() + b"\n"
+                        return
+                    answer += (chunk.get("message") or {}).get("content") or ""
+                    yield line.encode() + b"\n"
+        except httpx.HTTPError as e:
+            breaker.record_failure(model)
+            yield _chunk(model, f"\n\nSorry — the connection to the model failed ({type(e).__name__}).", done=True)
 
     return StreamingResponse(gen(), media_type="application/x-ndjson")

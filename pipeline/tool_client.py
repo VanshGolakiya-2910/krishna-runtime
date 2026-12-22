@@ -110,6 +110,19 @@ class ToolClient:
                 log.warning("tool_client: schema refresh failed (%s) — using cached", type(e).__name__)
         return [self._schemas[n] for n in names if n in self._schemas]
 
+    async def resolve(self, messages: list[dict], tools: list[str], required: list[str],
+                      timeout: float) -> dict | None:
+        """Mode A. None if the service is unreachable — the caller answers without tools."""
+        try:
+            r = await self._http().post(f"{self.base_url}/resolve", headers=self._headers, timeout=timeout,
+                                        json={"messages": messages[-12:], "tools": tools,
+                                              "required": required, "caller": "krishna"})
+            r.raise_for_status()
+            return r.json()
+        except (httpx.HTTPError, ValueError) as e:
+            log.warning("tool_client: resolve failed: %s", e)
+            return None
+
     async def execute(self, name: str, arguments, timeout: float) -> dict:
         try:
             r = await self._http().post(f"{self.base_url}/execute", headers=self._headers, timeout=timeout,

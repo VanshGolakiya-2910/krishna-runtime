@@ -3,6 +3,7 @@
     GET  /health            liveness + registered tools
     GET  /tools             function schemas (OpenAI/Ollama format) for native tool calling
     POST /execute           {"name": ..., "arguments": {...}} → ToolResult
+    POST /resolve           mode A: pre-run tools for models that can't call them (resolve.py)
     /mcp                    the same tools over MCP (Streamable HTTP) — see mcp_server.py
 
 Run: uv run uvicorn tool_service.app:app --port 11436
@@ -22,6 +23,7 @@ from tool_service import tools  # noqa: F401 — registers tools
 from tool_service.config import settings
 from tool_service.contract import ToolResult, execute, registry
 from tool_service.mcp_server import MCPEndpoint, build_session_manager
+from tool_service.resolve import ResolveRequest, ResolveResponse, resolve
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("tool_service")
@@ -71,3 +73,11 @@ async def execute_tool(req: ExecuteRequest) -> ToolResult:
     result = await execute(req.name, req.arguments)
     log.info("execute %s ok=%s %.0fms caller=%s", req.name, result.ok, result.latency_ms, req.caller or "-")
     return result
+
+
+@app.post("/resolve", response_model=ResolveResponse)
+async def resolve_tools(req: ResolveRequest) -> ResolveResponse:
+    out = await resolve(req)
+    log.info("resolve ran=%s skipped=%d %.0fms caller=%s", [r.tool for r in out.ran], len(out.skipped),
+             out.latency_ms, req.caller or "-")
+    return out
