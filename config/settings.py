@@ -1,9 +1,28 @@
 """
 Krishna Runtime — configuration
 All values can be overridden via environment variables.
+
+Precedence (highest first): environment variables → .env → profiles/<KRISHNA_PROFILE>.env → defaults.
+With KRISHNA_PROFILE unset, only .env is read (unchanged behaviour).
 """
+import os
+from pathlib import Path
+
 from pydantic import ConfigDict
 from pydantic_settings import BaseSettings
+
+PROFILES_DIR = Path(__file__).resolve().parent.parent / "profiles"
+
+
+def profile_env_files(profile: str | None) -> tuple[str, ...]:
+    """Env files for a hardware profile, lowest priority first. Unknown profile → ValueError."""
+    if not profile:
+        return (".env",)
+    path = PROFILES_DIR / f"{profile}.env"
+    if not path.is_file():
+        available = sorted(p.stem for p in PROFILES_DIR.glob("*.env"))
+        raise ValueError(f"Unknown KRISHNA_PROFILE={profile!r}. Available: {available}")
+    return (str(path), ".env")
 
 
 class Settings(BaseSettings):
@@ -133,7 +152,10 @@ class Settings(BaseSettings):
     # Safety layer — prompt injection / authority spoofing detection (log-only)
     SAFETY_ENABLED: bool = True
 
-    model_config = ConfigDict(env_file=".env", env_file_encoding="utf-8")
+    model_config = ConfigDict(
+        env_file=profile_env_files(os.environ.get("KRISHNA_PROFILE")),
+        env_file_encoding="utf-8",
+    )
 
 
 settings = Settings()

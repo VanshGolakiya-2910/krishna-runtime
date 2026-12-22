@@ -182,17 +182,30 @@ All settings live in `config/settings.py` and can be overridden via environment 
 
 ## Running Locally
 
-**Prerequisites:** Python 3.11+, a running Ollama instance.
+**Prerequisites:** [uv](https://docs.astral.sh/uv/) (installs Python 3.11 automatically), a running Ollama instance.
 
 ```bash
-# Install dependencies
-pip install -r requirements.txt
+# Install dependencies (creates .venv from uv.lock)
+uv sync --no-dev
 
 # Start the server
-uvicorn main:app --host 0.0.0.0 --port 11435 --reload
+uv run uvicorn main:app --host 0.0.0.0 --port 11435 --reload
 ```
 
 Point your Ollama client or Open WebUI at `http://localhost:11435`.
+
+### Hardware profiles (laptops and dev machines)
+
+Profiles in `profiles/` swap the whole model set and flags for a machine. Select one with `KRISHNA_PROFILE`; the Docker deployment doesn't set it and is unaffected.
+
+```bash
+uv run python -m devtools.hardware                          # suggests a profile for this machine
+uv run python -m devtools.models --profile laptop-cpu --pull   # pull that profile's models (checks disk first)
+uv run python -m devtools.models --profile laptop-cpu --bench  # tok/s, load time, GPU offload
+KRISHNA_PROFILE=laptop-cpu uv run uvicorn main:app --port 11435
+uv run python -m devtools.chat                              # terminal chat; shows route/model per reply
+uv run python -m devtools.route "explain monads"            # inspect a routing decision (no models needed)
+```
 
 ## Running With Docker Compose
 

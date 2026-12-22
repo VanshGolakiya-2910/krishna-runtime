@@ -1,0 +1,220 @@
+# AGENTS.md
+
+Guidance for AI coding agents (Claude Code, Codex, etc.) working in this repository. This is the shared source of truth — `CLAUDE.md` imports it.
+
+## What This Is
+
+Krishna Runtime is a deterministic inference orchestration layer that sits between Open WebUI and Ollama. It proxies `POST /api/chat` and `POST /api/generate` through a multi-stage routing pipeline that selects not just a model, but a full execution strategy (model · temperature · system_prompt · memory_mode · tools · tool_choice). All other Ollama API routes are passed through unmodified. It runs on port 11435; Ollama runs on 11434.
+
+## Commands
+
+Packaging is **uv**: dependencies live in `pyproject.toml` (runtime) and `[dependency-groups] dev`, pinned by `uv.lock`. There are no `requirements*.txt` files — don't recreate them. Python 3.11 (`.python-version`).
+
+```bash
+# Install / update the environment (.venv)
+uv sync
+
+# Add or change a dependency (updates pyproject.toml + uv.lock)
+uv add <pkg>            # runtime
+uv add --dev <pkg>      # dev only
+
+# Run locally (development)
+uv run uvicorn main:app --reload --port 11435
+
+# Run tests
+uv run pytest
+
+# Run a single test file
+uv run pytest tests/test_router_intents.py -v
+
+# Run tests with coverage
+uv run pytest --cov=. --cov-report=term-missing
+
+# Run the routing corpus (slow, integration-level)
+uv run pytest tests/routing_corpus/ -v
+```
+
+### Hardware profiles and local dev tools
+
+A profile is an env file in `profiles/`, selected with `KRISHNA_PROFILE`. Precedence: real env vars → `.env` → profile → defaults. With `KRISHNA_PROFILE` unset, behaviour is unchanged (Docker deploy doesn't set it).
+
+| Profile | Machine | Notes |
+|---|---|---|
+| `server-cpu` | HP Z230 server (deploy) | Mirrors `docker-compose.yml`'s `environment:`. `tests/test_profiles.py` fails on drift, so **change both together**. |
+| `laptop-cpu` | dev laptop, CPU-only | `llama3.2:3b`, `qwen3:1.7b`, `qwen2.5-coder:1.5b`; Ollama on `localhost:11434` |
+| `gpu-8gb` | RTX 5070 dev PC | Candidate models, not yet benchmarked |
+
+```bash
+uv run python -m devtools.hardware                                  # RAM/disk/GPU → suggested profile
+uv run python -m devtools.route "query"                             # router decision + per-stage scores, no Ollama needed (-i, --json, --profile)
+uv run python -m devtools.models --profile laptop-cpu [--pull] [--bench]   # status / pull (disk-checked) / benchmark → test-reports/
+KRISHNA_PROFILE=laptop-cpu uv run uvicorn main:app --port 11435     # run against local Ollama
+uv run python -m devtools.chat ["one-shot message"]                 # terminal chat through a running Krishna
+```
+
+`devtools/` is never imported by the runtime. `scripts/` is gitignored, so committed tooling goes in `devtools/`.
+
+`fastembed` and `sympy` are regular dependencies, so they're always installed. Their features still stay off until you set the flag: `SEMANTIC_ENABLED` / `SEMANTIC_V2_ENABLED` for fastembed, `MATH_SOLVER_ENABLED` for sympy.
+
+## Architecture
+
+### Request Flow
+
+```
+Open WebUI → Krishna Runtime :11435 → Ollama :11434
+```
+
+`main.py` — FastAPI app. `/api/chat` and `/api/generate` go to `run_pipeline()`. Everything else is passed through with hop-by-hop headers stripped.
+
+`pipeline/orchestrator.py` — Entry point. Iterates `STAGES` from `pipeline/stages.py` in order.
+
+### Pipeline Stages (`pipeline/stages.py`)
+
+Each stage is a class with `applies(body, plan) → bool` and `async run(body, plan, ctx) → Response | ExecutionPlan | None`. Returning a `Response` short-circuits remaining stages.
+
+| Stage | Fires when |
+|-------|-----------|
+| `SafetyStage` | always (log-only, never blocks) |
+| `TitleDetectStage` | message starts with `<<KRISHNA:TITLE>>` sentinel → TITLE plan, skips router |
+| `ManualOverrideStage` | `krishna_model` body field or `/model:tag ...` message prefix → OVERRIDE plan (LOCK), skips router |
+| `ClassifyStage` | no plan yet → returns `ExecutionPlan` |
+| `ModelSwapStage` | always → writes `plan.model` into body |
+| `ToolRouterStage` | always → injects tools from route definition |
+| `MathSolverStage` | MATH route + `MATH_SOLVER_ENABLED` |
+| `TracebackEnricherStage` | CODING route → appends runtime context |
+| `ContextTrimStage` | always → trims message history per `memory_mode` |
+| `PromptBuilderStage` | always → injects system prompt, temperature, `think` |
+| `InferenceStage` | always → tool loop, hallucination guard, or direct forward |
+
+### Router Pipeline (`router/router.py` → `async classify()`)
+
+Returns an `ExecutionPlan`. `classify()` is async (LLM classifier uses `httpx.AsyncClient`). Stages run in order:
+
+| Stage | Module | Purpose |
+|-------|--------|---------|
+| 0 | `preprocess.py` | Builds `QueryContext` — tokens, structural flags |
+| 1 | `locks.py` | Structural bypass: traceback/code/SQL/arithmetic → LOCK band |
+| 1.5 | `structure.py` | Soft structural evidence scores |
+| 2 | `semantic_v2.py` | fastembed cosine similarity (primary signal, behind `SEMANTIC_V2_ENABLED`) |
+| 3 | `intents.py` | Regex pattern scoring per route |
+| 4 | `domains.py` | Subject-area modifier scores |
+| 5 | `context.py` | Conversational momentum bias from last N turns |
+| 6 | `conflicts.py` | Dominant intent suppresses weaker ones |
+| 7 | `confidence.py` | Weighted formula → final route + band |
+| 7.5 | `reranker.py` | Cross-encoder reranker for close-call candidates (behind `RERANKER_ENABLED`) |
+| 8 | `llm_classifier.py` | LLM rescue for LOW/MEDIUM band (behind `LLM_CLASSIFIER_ENABLED`) |
+| 9 | `semantic.py` | fastembed v1, MEDIUM band only (legacy, behind `SEMANTIC_ENABLED`) |
+| 10 | `planner.py` | Maps route + band → `ExecutionPlan` |
+
+**Confidence formula (v1 / no semantic_v2):**
+```
+final = intent*0.35 + structure*0.20 + domain*0.15 + context*0.05 - conflict*0.25
+        (+ semantic*0.30 — MEDIUM band only, when SEMANTIC_ENABLED)
+```
+
+**Bands:** LOCK (1.0 hard) → HIGH (≥0.40) → MEDIUM (≥0.20) → LOW (<0.20, falls back to GENERAL)
+
+### Route Definitions (`routes/definitions/`)
+
+Each route is a `RouteDefinition` dataclass registered via `RouteRegistry.register()`. This is the single source of truth for intent patterns, models, temperature, system prompts, tools, timeouts, and fallback models. `routes/__init__.py` imports all definition files to trigger registration.
+
+`planner.py::build_plan()` reads `RouteRegistry.get(route)` — it never hardcodes model names directly. Model strings like `"MODEL_GENERAL"` resolve via `getattr(settings, ...)`, so they're overridable via env vars.
+
+### Key Data Contracts
+
+`QueryContext` (`preprocess.py`) — input to all router stages: `raw_text`, `cleaned_text`, `tokens`, `has_code_block`, `has_url`, `has_numbers`, `has_traceback`, `has_math_expression`, `has_sql`, `message_length`.
+
+`ExecutionPlan` (`planner.py`) — output of router: `route`, `confidence`, `confidence_band`, `model`, `temperature`, `system_prompt`, `memory_mode` (standard/extended/off), `method` (lock/deterministic/semantic), `think`, `scores`.
+
+`ExecutionTrace` (`pipeline/execution_trace.py`) — tracks what happened during inference: `planned_model`, `actual_model`, `fallback_fired`, `guard_triggered`, `tool_calls` (name/latency/success), `latency_ms`, `status_code`. Attached to the `RouteTrace` in the debug buffer as the `execution` field visible via `/api/krishna/debug`.
+
+### Routes and Models
+
+Source of truth is `routes/definitions/`. Current assignments from `config/settings.py`:
+
+| Route | Model (MEDIUM/LOW) | Model (HIGH/LOCK) | Temp | Memory |
+|-------|-------------------|-------------------|------|--------|
+| GENERAL | `llama3.2:3b` | `llama3.2:3b` | 0.7 | standard |
+| CODING | `qwen2.5-coder:3b` | `qwen2.5-coder:3b` | 0.2 | standard |
+| MATH | `qwen2-math:1.5b` | `qwen2-math:1.5b` | 0.0 | standard |
+| CREATIVE | `qwen3:4b` | `qwen3:4b` | 0.9 | extended |
+| REASONING | `qwen3:4b` | `qwen3:8b` | 0.4 | extended |
+| SEARCH | `llama3.2:1b` | `llama3.2:1b` | 0.3 | off |
+| WEATHER | `llama3.2:1b` | `llama3.2:1b` | 0.3 | off |
+| TITLE | `llama3.2:3b` | `llama3.2:3b` | 0.7 | standard |
+
+TITLE is reachable only via the `<<KRISHNA:TITLE>>` sentinel (no intent/prototype patterns). OVERRIDE is not a registered route — it's built by `planner.build_override_plan()` for manual model selection.
+
+REASONING is the only route with a dual model — `qwen3:4b` (MEDIUM/LOW), `qwen3:8b` (HIGH/LOCK). Both bands enable thinking.
+
+### Think Mode (qwen3 routes only)
+
+`options.think` is injected only for qwen3 routes. Client-supplied `options.think` always wins (`setdefault`).
+
+| Route | think |
+|-------|-------|
+| REASONING (both bands) | `true` |
+| CREATIVE | `false` |
+| GENERAL / SEARCH / WEATHER | omitted |
+| CODING / MATH | omitted |
+
+Due to the qwen3 Modelfile hardcoding a `<think>` opener, `think=false` routes thinking content into a separate `thinking` field (collapsible in Open WebUI) rather than suppressing it. REASONING relies on this for the "Thought" UI.
+
+### Tool Routing
+
+SEARCH/WEATHER: forced tool call — model always calls the tool. GENERAL/CODING/MATH/REASONING/CREATIVE: no tools. Tools are defined in `tools/builtin/`, registered via `@tool` decorator in `tools/registry.py`. The tool call loop in `InferenceStage._run_with_tools()` runs up to 3 rounds before stripping tools and forwarding the final request.
+
+### Feature Flags (`config/settings.py`)
+
+All flags default to `False` except `SAFETY_ENABLED` and `INTERSTITIAL_ENABLED` (both `True`). Enable one at a time:
+
+| Flag | What it activates |
+|------|-------------------|
+| `SEMANTIC_V2_ENABLED` | fastembed embedding-first routing (replaces intent regex as primary signal) |
+| `RERANKER_ENABLED` | cross-encoder reranker breaks ties between top-2 semantic candidates |
+| `LLM_CLASSIFIER_ENABLED` | small LLM rescues LOW/MEDIUM band misroutes |
+| `SEMANTIC_ENABLED` | legacy fastembed v1, MEDIUM band only |
+| `MATH_SOLVER_ENABLED` | sympy symbolic math (AST eval always on) |
+| `TOOLS_ENABLED` | tool call loop — SearXNG `web_search` + `get_weather` |
+| `HALLUCINATION_GUARD_ENABLED` | stream buffer → uncertainty detection → SearXNG RAG fallback |
+| `DEBUG_ROUTING` | full prompt trace per request at DEBUG level (router loggers only) |
+| `SHADOW_ROUTER_ENABLED` | runs classify() a second time in a thread pool, logs disagreements |
+| `AUTH_ENABLED` | Bearer auth — `AUTH_TOKEN` for inference, `ADMIN_TOKEN` for `/api/krishna/*` admin routes |
+| `INTERSTITIAL_ENABLED` | streams "Searching the web..." style notices before slow ops (default on) |
+
+### Middleware (`middleware/`, registered in `main.py`)
+
+Outermost first: `RequestIdMiddleware` (honours/sets `X-Request-Id`) → `ResponseMetadataMiddleware` → `AuthMiddleware` → `ErrorEnvelopeMiddleware`.
+
+### Hallucination Guard
+
+Fires on GENERAL and REASONING only. Buffers first ~800 chars of stream, scans for uncertainty phrases. On detection: discards buffer, fetches SearXNG results, re-submits with results injected as RAG context (no tools).
+
+### Observability
+
+- `GET /api/krishna/debug?n=20` — last N route traces from in-memory ring buffer
+- `GET /api/krishna/stats` — aggregated route counts, confidence bands, latency
+- `GET /api/krishna/tools` · `/health` · `/config` — registered tools, dependency health, route config summary
+- `router/trace.py` — `RouteTrace` dataclass + `TraceBuffer` ring buffer
+- `tests/eval/` — offline routing accuracy eval + regression gates
+
+## Deployment
+
+```
+Browser → Cloudflare Tunnel → Nginx → Open WebUI :7860
+  → Krishna Runtime :11435 (Docker, krishna-net)
+  → Ollama :11434 (systemd, 172.17.0.1, docker0 only)
+```
+
+Ollama is bound to `172.17.0.1` (the `docker0` bridge IP). Docker containers reach it at that address; host processes cannot use `localhost:11434`. Always prefix host-side CLI commands: `OLLAMA_HOST=172.17.0.1:11434 ollama list`.
+
+CI/CD: push to `main` → self-hosted GitHub Actions runner → `docker compose down && docker compose up -d --build`.
+
+## Working Rules for Agents
+
+- **Route system prompts target small local models** (1.5b–8b llama/qwen), not frontier models. Keep them short, literal, and example-driven; don't rewrite them in a style that only large models follow.
+- **Routing changes need evidence.** After touching `routes/definitions/`, `router/`, or `config/prototypes.yaml`, run `uv run pytest tests/eval/ -v` and compare against `tests/eval/baselines/` — the regression gates are what catch misroutes.
+- **Models and thresholds live in `config/settings.py` / route definitions** — never hardcode a model name in a stage or the planner.
+- **New feature flags default to `False`** so existing deployments are unaffected, and get a row in the flag table above.
+- **Keep diffs scoped.** Don't refactor neighbouring code, rename modules, or reformat files unless asked; make the smallest change that fixes the problem and say what you verified (which tests ran, which didn't).
+- Ollama isn't reachable on `localhost` from the host — use `OLLAMA_HOST=172.17.0.1:11434` (see Deployment).
