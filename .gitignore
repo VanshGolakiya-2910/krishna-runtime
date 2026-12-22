@@ -2,6 +2,7 @@ test-reports/
 scripts/
 notes/
 venv/
+.venv/
 __pycache__/
 *.pyc
 *.pyo

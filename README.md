@@ -261,22 +261,22 @@ Inference responses include `X-Krishna-Route`, `X-Krishna-Band`, `X-Krishna-Mode
 
 ```bash
 # Install dev dependencies
-pip install -r requirements-dev.txt
+uv sync
 
 # Run the full test suite
-pytest
+uv run pytest
 
 # Run a specific test file
-pytest tests/test_router_intents.py -v
+uv run pytest tests/test_router_intents.py -v
 
 # Run with coverage
-pytest --cov=. --cov-report=term-missing
+uv run pytest --cov=. --cov-report=term-missing
 
 # Run the routing corpus (integration-level)
-pytest tests/routing_corpus/ -v
+uv run pytest tests/routing_corpus/ -v
 
 # Run the routing accuracy eval
-pytest tests/eval/ -v
+uv run pytest tests/eval/ -v
 ```
 
 ## Project Layout
