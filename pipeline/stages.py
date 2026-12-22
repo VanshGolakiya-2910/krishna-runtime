@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import logging
 import time
+from pathlib import Path
 
 import httpx
 from fastapi.responses import StreamingResponse, JSONResponse
@@ -27,7 +28,10 @@ from pipeline import interstitial
 from pipeline import transport
 from pipeline.circuit_breaker import get_breaker
 from pipeline.timeout import get_timeout
-from pipeline.fallback import get_available_model
+from pipeline.fallback import get_available_model, set_request_chain
+from pipeline.model_catalog import get_catalog
+from pipeline.model_select import Registry, SelectionPolicy, think_param
+from pipeline.model_select import select as select_model
 from pipeline.execution_trace import ExecutionTrace, ToolCall
 
 log = logging.getLogger("krishna.pipeline")
@@ -131,6 +135,9 @@ class ModelSwapStage:
         return plan is not None
 
     async def run(self, body: dict, plan: ExecutionPlan | None, ctx: dict):
+        set_request_chain(None)
+        if settings.MODEL_SELECTION == "registry" and plan.route != "OVERRIDE":
+            await _select_model(plan, ctx)
         body["model"] = plan.model
         return None
 
@@ -193,7 +200,11 @@ class PromptBuilderStage:
         if "temperature" not in body["options"] and plan.temperature is not None:
             body["options"]["temperature"] = plan.temperature
 
-        if plan.think is not None:
+        if settings.MODEL_SELECTION == "registry":
+            _apply_think(body, plan)
+        elif plan.think is not None:
+            # Legacy (pinned) path, kept bit-identical for the deploy. NOTE: Ollama ignores
+            # options.think — see _apply_think for the working version.
             body.setdefault("options", {}).setdefault("think", plan.think)
 
         _log_prompt(body, plan.route, plan.confidence_band)
@@ -235,20 +246,14 @@ class InferenceStage:
 
         if settings.TOOLS_ENABLED and body.get("tools"):
             response = await _run_with_tools(body, ollama, endpoint, route=route, etrace=etrace)
-            etrace.finish()
-            _attach_execution_trace(ctx, etrace)
-            return response
+            return _finalize_trace(response, ctx, etrace)
 
         if hallucination_guard.should_guard(route):
             response = await _forward_with_guard(body, ollama, endpoint, route=route, etrace=etrace)
-            etrace.finish()
-            _attach_execution_trace(ctx, etrace)
-            return response
+            return _finalize_trace(response, ctx, etrace)
 
         response = await transport.forward(body, ollama, endpoint, route=route)
-        etrace.finish()
-        _attach_execution_trace(ctx, etrace)
-        return response
+        return _finalize_trace(response, ctx, etrace)
 
 
 # ── Stage list (order matters) ────────────────────────────────────────────────
@@ -268,6 +273,112 @@ STAGES = [
 
 
 # ── Shared helpers (used by stages above) ─────────────────────────────────────
+
+_registry_cache: tuple[str, float, Registry] | None = None
+
+
+def _registry() -> Registry:
+    """config/models.yaml, reloaded when the file changes."""
+    global _registry_cache
+    path = Path(settings.MODEL_REGISTRY_PATH)
+    mtime = path.stat().st_mtime
+    if _registry_cache is None or _registry_cache[0] != str(path) or _registry_cache[1] != mtime:
+        _registry_cache = (str(path), mtime, Registry.load(path))
+    return _registry_cache[2]
+
+
+def _selection_policy() -> SelectionPolicy:
+    allow = frozenset(m.strip() for m in settings.MODEL_ALLOWLIST.split(",") if m.strip())
+    return SelectionPolicy(
+        swap_penalty=settings.MODEL_SWAP_PENALTY,
+        size_penalty_per_gb=settings.MODEL_SIZE_PENALTY_PER_GB,
+        memory_budget_gb=settings.MODEL_MEMORY_BUDGET_GB,
+        allowlist=allow,
+    )
+
+
+async def _select_model(plan: ExecutionPlan, ctx: dict) -> None:
+    """Registry mode: replace the pinned model with the best installed one for the task."""
+    snapshot = await get_catalog().refresh(ctx["ollama"])
+    if snapshot is None:
+        log.warning("model_select: no Ollama catalog yet — keeping pinned model %s", plan.model)
+        return
+    try:
+        quality_route = RouteRegistry.get(plan.route).model_high is not None
+    except KeyError:
+        quality_route = False
+    sel = select_model(
+        plan.route.lower(), snapshot, _registry(), _selection_policy(),
+        quality=quality_route and plan.confidence_band in ("HIGH", "LOCK"),
+        is_available=get_breaker().is_available,
+    )
+    if sel.model is None:
+        log.warning("model_select: %s — keeping pinned model %s", sel.reason, plan.model)
+        return
+    log.info("model_select: route=%s → %s (%s)", plan.route, sel.model, sel.reason)
+    plan.model = sel.model
+    set_request_chain(sel.chain())
+    trace_dict = getattr(plan, "_trace_dict", None)
+    if trace_dict is not None:
+        trace_dict["model"] = sel.model
+        trace_dict["model_selection"] = sel.to_dict()
+
+
+def _apply_think(body: dict, plan: ExecutionPlan) -> None:
+    """Set Ollama's top-level `think` (the only place it's honoured). Client choice wins."""
+    opts = body.get("options") or {}
+    if "think" in opts and "think" not in body:
+        body["think"] = opts.pop("think")          # client asked via options — move it where it works
+    if "think" in body:
+        return
+    value = think_param(plan.think, get_catalog().info(body.get("model", "")), registry_mode=True)
+    if value is not None:
+        body["think"] = value
+
+
+def _finalize_trace(response, ctx: dict, etrace: ExecutionTrace):
+    """Finish the execution trace when the response is actually done.
+
+    For streaming responses that's when the last chunk is sent — not when the
+    StreamingResponse object is created (which made latency read ~0 ms).
+    """
+    if not isinstance(response, StreamingResponse):
+        body = getattr(response, "body", b"")
+        if body:
+            try:
+                etrace.record_ollama_stats(json.loads(body))
+            except (ValueError, TypeError, AttributeError):
+                pass
+        etrace.status_code = getattr(response, "status_code", etrace.status_code)
+        etrace.finish()
+        _attach_execution_trace(ctx, etrace)
+        return response
+
+    inner = response.body_iterator
+
+    async def tracked():
+        tail = b""
+        try:
+            async for chunk in inner:
+                if etrace.first_chunk_time is None:
+                    etrace.first_chunk_time = time.perf_counter()
+                if isinstance(chunk, (bytes, bytearray)):
+                    tail = (tail + chunk)[-4096:]
+                yield chunk
+        finally:
+            for line in reversed(tail.splitlines()):
+                if b'"done"' in line:
+                    try:
+                        etrace.record_ollama_stats(json.loads(line))
+                    except ValueError:
+                        pass
+                    break
+            etrace.finish()
+            _attach_execution_trace(ctx, etrace)
+
+    response.body_iterator = tracked()
+    return response
+
 
 def _attach_execution_trace(ctx: dict, etrace: ExecutionTrace) -> None:
     request = ctx.get("request")

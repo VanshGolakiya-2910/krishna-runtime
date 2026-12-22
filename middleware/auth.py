@@ -23,6 +23,7 @@ _ADMIN_PATHS = {
     "/api/krishna/stats",
     "/api/krishna/tools",
     "/api/krishna/config",
+    "/api/krishna/models",
 }
 
 

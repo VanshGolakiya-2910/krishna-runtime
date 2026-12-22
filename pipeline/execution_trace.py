@@ -33,14 +33,37 @@ class ExecutionTrace:
     status_code: int = 200
     stream: bool = True
 
+    first_chunk_time: float | None = None   # streaming: when the first body chunk left Krishna
+    eval_count: int | None = None           # generated tokens (from Ollama's final chunk)
+    eval_duration_ns: int | None = None
+
     @property
     def latency_ms(self) -> float:
         if self.end_time is None:
             return 0.0
         return round((self.end_time - self.start_time) * 1000, 1)
 
+    @property
+    def ttft_ms(self) -> float | None:
+        if self.first_chunk_time is None:
+            return None
+        return round((self.first_chunk_time - self.start_time) * 1000, 1)
+
+    @property
+    def gen_tok_s(self) -> float | None:
+        if not self.eval_count or not self.eval_duration_ns:
+            return None
+        return round(self.eval_count / (self.eval_duration_ns / 1e9), 1)
+
     def finish(self) -> None:
-        self.end_time = time.perf_counter()
+        if self.end_time is None:
+            self.end_time = time.perf_counter()
+
+    def record_ollama_stats(self, chunk: dict) -> None:
+        """Pick generation stats out of an Ollama response / final stream chunk."""
+        if chunk.get("eval_count"):
+            self.eval_count = chunk["eval_count"]
+            self.eval_duration_ns = chunk.get("eval_duration")
 
     def to_dict(self) -> dict:
         d = {
@@ -50,6 +73,11 @@ class ExecutionTrace:
             "stream": self.stream,
             "status_code": self.status_code,
         }
+        if self.ttft_ms is not None:
+            d["ttft_ms"] = self.ttft_ms
+        if self.eval_count:
+            d["eval_count"] = self.eval_count
+            d["gen_tok_s"] = self.gen_tok_s
         if self.fallback_fired:
             d["fallback"] = {
                 "model": self.fallback_model,

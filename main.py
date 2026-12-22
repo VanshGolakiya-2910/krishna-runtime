@@ -127,6 +127,37 @@ async def routing_stats():
 
 # ── Tool telemetry ───────────────────────────────────────────────────────────
 
+@app.get("/api/krishna/models")
+async def models_endpoint():
+    """Model selection view: catalog + which model each route would get right now."""
+    from pipeline.model_catalog import get_catalog
+    from pipeline.stages import _registry, _selection_policy
+    from pipeline.model_select import select
+    from pipeline.circuit_breaker import get_breaker
+    from routes.registry import RouteRegistry
+
+    out: dict = {"mode": settings.MODEL_SELECTION}
+    snap = await get_catalog().refresh(app.state.ollama)
+    if snap is None:
+        out["error"] = "Ollama catalog unavailable"
+        return JSONResponse(out)
+    out["installed"] = {
+        n: {"size_gb": i.size_gb, "capabilities": sorted(i.capabilities), "context": i.context_length,
+            "loaded": n in snap.loaded}
+        for n, i in sorted(snap.installed.items())
+    }
+    routes = {}
+    for name, defn in RouteRegistry.all().items():
+        normal = select(name.lower(), snap, _registry(), _selection_policy(), is_available=get_breaker().is_available)
+        entry = {"normal": normal.to_dict()}
+        if defn.model_high is not None:
+            entry["high_band"] = select(name.lower(), snap, _registry(), _selection_policy(), quality=True,
+                                        is_available=get_breaker().is_available).to_dict()
+        routes[name] = entry
+    out["routes"] = routes
+    return JSONResponse(out)
+
+
 @app.get("/api/krishna/tools")
 async def tool_telemetry():
     from tools.executor import get_metrics

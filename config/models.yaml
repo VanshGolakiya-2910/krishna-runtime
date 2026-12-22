@@ -1,0 +1,65 @@
+# Model registry — used when MODEL_SELECTION=registry (dev profiles).
+# MODEL_SELECTION=pinned (the default, and the deploy profile) ignores this file.
+#
+# Only the *subjective* part lives here: how good each model is at each task (0–1).
+# Facts come from Ollama at runtime: installed? size? thinking/tools support? loaded now?
+#
+# Strengths are hand estimates (2026-12-22) — replace with measured scores as the
+# GPU box benchmarks come in. Models installed but not listed get `default_strength`.
+#
+# Selection score per candidate:
+#   strength[task]
+#   - swap_penalty   × task.swap_mult  (if not currently loaded)
+#   - size_penalty   × task.size_mult × size_gb
+# HIGH/LOCK band on a quality route (REASONING) uses quality_size_mult / quality_swap_mult.
+
+default_strength: 0.30
+
+tasks:
+  general:   {}
+  coding:    {}
+  math:      {}
+  creative:  {}
+  reasoning: {quality_size_mult: 0.0, quality_swap_mult: 0.3}
+  search:    {}
+  weather:   {size_mult: 2.0}
+  title:     {size_mult: 4.0, swap_mult: 2.0}     # tiny job: never worth a big model or a swap
+
+models:
+  # ── tiny / laptop ──────────────────────────────────────────────────────────
+  qwen3:0.6b:
+    strengths: {general: 0.35, coding: 0.25, math: 0.35, creative: 0.30, reasoning: 0.30, search: 0.40, weather: 0.50, title: 0.55}
+  llama3.2:1b:
+    strengths: {general: 0.40, coding: 0.20, math: 0.20, creative: 0.35, reasoning: 0.25, search: 0.45, weather: 0.55, title: 0.50}
+  qwen2.5-coder:1.5b:
+    strengths: {general: 0.25, coding: 0.60, math: 0.30, creative: 0.15, reasoning: 0.25, search: 0.20, weather: 0.20, title: 0.30}
+  qwen2-math:1.5b:
+    strengths: {general: 0.10, coding: 0.15, math: 0.65, creative: 0.05, reasoning: 0.25, search: 0.05, weather: 0.05, title: 0.05}
+  qwen3:1.7b:
+    strengths: {general: 0.50, coding: 0.40, math: 0.60, creative: 0.45, reasoning: 0.50, search: 0.50, weather: 0.55, title: 0.55}
+  llama3.2:3b:
+    strengths: {general: 0.60, coding: 0.35, math: 0.35, creative: 0.55, reasoning: 0.45, search: 0.60, weather: 0.65, title: 0.65}
+  qwen2.5-coder:3b:
+    strengths: {general: 0.30, coding: 0.70, math: 0.35, creative: 0.20, reasoning: 0.30, search: 0.25, weather: 0.25, title: 0.35}
+  qwen3:4b:
+    strengths: {general: 0.65, coding: 0.55, math: 0.70, creative: 0.65, reasoning: 0.65, search: 0.60, weather: 0.60, title: 0.60}
+  gemma3:4b:
+    strengths: {general: 0.65, coding: 0.45, math: 0.50, creative: 0.70, reasoning: 0.55, search: 0.60, weather: 0.60, title: 0.60}
+
+  # ── mid / GPU 8 GB ─────────────────────────────────────────────────────────
+  qwen2.5-coder:7b:
+    strengths: {general: 0.45, coding: 0.82, math: 0.50, creative: 0.30, reasoning: 0.45, search: 0.40, weather: 0.40, title: 0.45}
+  qwen3:8b:
+    strengths: {general: 0.80, coding: 0.70, math: 0.80, creative: 0.75, reasoning: 0.80, search: 0.75, weather: 0.70, title: 0.65}
+  qwen3.5:9b:
+    strengths: {general: 0.82, coding: 0.72, math: 0.82, creative: 0.78, reasoning: 0.82, search: 0.78, weather: 0.72, title: 0.65}
+  gemma3:12b:
+    strengths: {general: 0.80, coding: 0.62, math: 0.65, creative: 0.82, reasoning: 0.72, search: 0.72, weather: 0.70, title: 0.65}
+  qwen3:14b:
+    strengths: {general: 0.84, coding: 0.78, math: 0.86, creative: 0.80, reasoning: 0.88, search: 0.80, weather: 0.70, title: 0.65}
+
+  # ── large / heavy offload on 8 GB (stretch) ────────────────────────────────
+  gpt-oss:20b:
+    strengths: {general: 0.84, coding: 0.80, math: 0.86, creative: 0.72, reasoning: 0.88, search: 0.82, weather: 0.70, title: 0.60}
+  qwen3:30b:
+    strengths: {general: 0.86, coding: 0.82, math: 0.88, creative: 0.82, reasoning: 0.90, search: 0.82, weather: 0.70, title: 0.60}

@@ -50,6 +50,8 @@ uv run python -m devtools.route "query"                             # router dec
 uv run python -m devtools.models --profile laptop-cpu [--pull] [--bench]   # status / pull (disk-checked) / benchmark → test-reports/
 KRISHNA_PROFILE=laptop-cpu uv run uvicorn main:app --port 11435     # run against local Ollama
 uv run python -m devtools.chat ["one-shot message"]                 # terminal chat through a running Krishna
+uv run python -m devtools.label import chat-export.json             # real Open WebUI chats → pending labels (gitignored)
+uv run python -m devtools.label accept tests/eval/labelling/pending-<date>.yaml   # reviewed → corpus/observed.yaml
 ```
 
 `devtools/` is never imported by the runtime. `scripts/` is gitignored, so committed tooling goes in `devtools/`.
@@ -148,18 +150,34 @@ TITLE is reachable only via the `<<KRISHNA:TITLE>>` sentinel (no intent/prototyp
 
 REASONING is the only route with a dual model — `qwen3:4b` (MEDIUM/LOW), `qwen3:8b` (HIGH/LOCK). Both bands enable thinking.
 
-### Think Mode (qwen3 routes only)
+### Model Selection (`MODEL_SELECTION`)
 
-`options.think` is injected only for qwen3 routes. Client-supplied `options.think` always wins (`setdefault`).
+| Mode | Used by | How the model is chosen |
+|---|---|---|
+| `pinned` (default) | Docker deploy, `server-cpu` | route → `MODEL_*` setting (HIGH/LOCK REASONING → `MODEL_REASONING_ADVANCED`). Unchanged legacy behaviour. |
+| `registry` | `laptop-cpu`, `gpu-8gb` | `ModelSwapStage` ranks **installed** models for the task (= route name lowercased) |
 
-| Route | think |
+Registry mode details:
+- **Score:** `strength[task] − swap_penalty×(not loaded) − size_penalty×GB`, with per-task multipliers from `config/models.yaml`. REASONING on HIGH/LOCK uses the quality multipliers, so a bigger, unloaded model can win.
+- **Facts come from Ollama, cached** (`pipeline/model_catalog.py`): installed models and capabilities from `/api/tags` + `/api/show`, loaded models from `/api/ps`.
+- **Logic:** `pipeline/model_select.py`, a pure function.
+- **Filters:** memory budget (`MODEL_MEMORY_BUDGET_GB`), `MODEL_ALLOWLIST`, open circuits, embedding-only models.
+- **Fallback:** the ranked list becomes the request's fallback chain (`fallback.set_request_chain`). If Ollama can't be queried, the pinned model is used.
+- **Adding a model** = `ollama pull` + a `models.yaml` entry. Unlisted models get `default_strength`.
+- **Inspect it:** `GET /api/krishna/models` (admin) shows the catalog and each route's pick with its reason. The pick is also recorded as `model_selection` in `/api/krishna/debug` traces.
+
+### Think Mode
+
+**Ollama only honours the top-level `think` request field; `options.think` is silently ignored** (verified 2026-12-22 on Ollama 0.40.25). Sending `think=true` to a model without the `thinking` capability is a 400.
+
+- **Registry mode** (`_apply_think`): top-level `think` is sent only to thinking-capable models. The route's `think` is used, and routes that don't set it get `false`. That's why MATH on qwen3 went from 45 s to 8 s. A client's `think` (top-level or in options) wins.
+- **Pinned mode** keeps the legacy `options.think` injection unchanged for the deploy. In practice it's a no-op, so qwen3 thinks on every route there. That includes CREATIVE and TITLE, despite their `think=False`.
+
+| Route | `think` in route definition |
 |-------|-------|
 | REASONING (both bands) | `true` |
-| CREATIVE | `false` |
-| GENERAL / SEARCH / WEATHER | omitted |
-| CODING / MATH | omitted |
-
-Due to the qwen3 Modelfile hardcoding a `<think>` opener, `think=false` routes thinking content into a separate `thinking` field (collapsible in Open WebUI) rather than suppressing it. REASONING relies on this for the "Thought" UI.
+| CREATIVE, TITLE | `false` |
+| others | unset (registry mode → `false` on thinking models) |
 
 ### Tool Routing
 
@@ -183,6 +201,7 @@ All flags default to `False` except `SAFETY_ENABLED` and `INTERSTITIAL_ENABLED` 
 | `LEARNED_ROUTER_ENABLED` | learned router from `LEARNED_ROUTER_PATH` (`config/router_model.npz`); needs fastembed. When it decides, the reranker and LLM classifier are skipped |
 | `AUTH_ENABLED` | Bearer auth — `AUTH_TOKEN` for inference, `ADMIN_TOKEN` for `/api/krishna/*` admin routes |
 | `INTERSTITIAL_ENABLED` | streams "Searching the web..." style notices before slow ops (default on) |
+| `MODEL_SELECTION` | `pinned` (default) or `registry`; see Model Selection. Tuning: `MODEL_MEMORY_BUDGET_GB`, `MODEL_SWAP_PENALTY`, `MODEL_SIZE_PENALTY_PER_GB`, `MODEL_ALLOWLIST`, `MODEL_REGISTRY_PATH` |
 
 ### Middleware (`middleware/`, registered in `main.py`)
 
@@ -196,7 +215,8 @@ Fires on GENERAL and REASONING only. Buffers first ~800 chars of stream, scans f
 
 - `GET /api/krishna/debug?n=20` — last N route traces from in-memory ring buffer
 - `GET /api/krishna/stats` — aggregated route counts, confidence bands, latency
-- `GET /api/krishna/tools` · `/health` · `/config` — registered tools, dependency health, route config summary
+- `GET /api/krishna/tools` · `/health` · `/config` · `/models` — registered tools, dependency health, route config summary, model selection
+- `ExecutionTrace` finishes when a streamed response's **last chunk** is sent (`_finalize_trace`). It records `latency_ms`, `ttft_ms`, `eval_count` and `gen_tok_s` from Ollama's final chunk.
 - `router/trace.py` — `RouteTrace` dataclass + `TraceBuffer` ring buffer
 - `tests/eval/` — offline routing accuracy eval + regression gates (gates run on the held-out **test** split)
 

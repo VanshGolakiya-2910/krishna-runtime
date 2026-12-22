@@ -5,14 +5,27 @@ try the next model in the chain before returning 503.
 """
 from __future__ import annotations
 
+import contextvars
 import logging
 
 from pipeline.circuit_breaker import get_breaker
 
 log = logging.getLogger("krishna.fallback")
 
+# Per-request chain from registry model selection (ranked installed candidates).
+# When set, it replaces the route's static fallback_model — which may not be installed.
+_request_chain: contextvars.ContextVar[list[str] | None] = contextvars.ContextVar("model_chain", default=None)
+
+
+def set_request_chain(chain: list[str] | None) -> None:
+    _request_chain.set(list(chain) if chain else None)
+
 
 def _build_chain(route: str, preferred_model: str) -> list[str]:
+    override = _request_chain.get()
+    if override:
+        return [preferred_model] + [m for m in override if m != preferred_model]
+
     from config.settings import settings
     from routes.registry import RouteRegistry
     try:

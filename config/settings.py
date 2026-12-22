@@ -44,6 +44,16 @@ class Settings(BaseSettings):
     MODEL_SEARCH:               str = "llama3.2:1b"
     MODEL_TITLE:                str = "llama3.2:3b"        # title generation — sentinel-routed; 1b echoed input verbatim
 
+    # Model selection (Phase 3 v2)
+    #   pinned   — route → MODEL_* above (deploy default; behaviour unchanged)
+    #   registry — best *installed* model per task from config/models.yaml + live Ollama state
+    MODEL_SELECTION:           str   = "pinned"
+    MODEL_REGISTRY_PATH:       str   = "config/models.yaml"
+    MODEL_MEMORY_BUDGET_GB:    float = 0.0     # skip models whose size × 1.2 exceeds this; 0 = no limit
+    MODEL_SWAP_PENALTY:        float = 0.15    # score cost of a model that isn't loaded right now
+    MODEL_SIZE_PENALTY_PER_GB: float = 0.02    # score cost per GB (latency proxy)
+    MODEL_ALLOWLIST:           str   = ""      # comma-separated tags; empty = every installed model
+
     # Confidence bands (Phase 1 thresholds — tunable without code changes)
     # A single strong intent match scores ~0.45–0.60; domain adds ~0.05–0.15
     CONFIDENCE_HIGH:   float = 0.40
