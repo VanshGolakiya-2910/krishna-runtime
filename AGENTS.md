@@ -265,6 +265,8 @@ uv run python -m devtools.eval_data                       # split sizes + leakag
 uv run python -m devtools.train_router                    # retrain → config/router_model.npz (commit it)
 SEMANTIC_V2_ENABLED=true LEARNED_ROUTER_ENABLED=true RERANKER_ENABLED=false uv run pytest tests/eval/ -v
 uv run python -m devtools.eval_escalation --model <tag>   # does LLM escalation help? (needs Ollama)
+uv run python -m devtools.error_analysis                  # confusion matrix, slices, per-signal blame (dev / real-dev; never test)
+uv run python -m devtools.error_analysis --source probes  # tests/eval/probes/ — slice probes, never trained on
 ```
 
 **Retrain after** changing the corpus, the prototypes, or any stage that feeds `router/features.py` (intents, domains, structure, context, conflicts, semantic_v2). `tests/test_learned_router.py` fails if the shipped model no longer matches the feature layout, or if train-time and serve-time features diverge. scikit-learn is dev-only; serving is numpy.

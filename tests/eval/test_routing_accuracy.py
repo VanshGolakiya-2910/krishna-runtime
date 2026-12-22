@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from config.settings import settings
+from devtools.error_analysis import confusion_grid
 from devtools.eval_data import SPLITS, assign_splits, find_leaks, is_real, load_prototypes
 from router.router import classify
 from tests.helpers import build_chat_body
@@ -105,7 +106,11 @@ def _write_markdown(report: dict) -> None:
         for band, b in report["per_band"].items():
             lines.append(f"| {band} | {b['accuracy']:.1%} | {b['count']} |")
 
-    lines.append("\n## Confusion matrix\n")
+    for name, grid in (report.get("grids") or {}).items():
+        lines.append(f"\n## Confusion matrix — {name}\n")
+        lines += grid
+
+    lines.append("\n## Confusion counts (all splits)\n")
     lines.append("| Expected → Actual | Count |")
     lines.append("|-------------------|-------|")
     for key, count in sorted(report["confusion"].items(), key=lambda x: -x[1]):
@@ -254,6 +259,12 @@ async def test_routing_accuracy(corpus: list[dict]) -> None:
             ],
         },
         "confusion": confusion,
+        "grids": {
+            name: confusion_grid(rows, "expected_route", "actual_route")
+            for name, rows in (("test", [r for r in results if r["split"] == "test"]),
+                               ("real-test", [r for r in results if r["real"] and r["split"] == "test"]))
+            if rows
+        },
         "misroutes": [
             {
                 "id": r["id"],

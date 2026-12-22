@@ -48,7 +48,7 @@ class RouteTrace:
     total_latency_ms: float = 0.0
     execution:        dict | None = None
     query:            str | None = None     # full text — only when DASHBOARD_ENABLED (dev)
-    history:          list | None = None    # previous user turns — only when DASHBOARD_ENABLED
+    history:          list | None = None    # previous 2 messages {role, content} — only when DASHBOARD_ENABLED
 
 
 class TraceBuffer:

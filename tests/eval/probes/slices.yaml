@@ -1,0 +1,197 @@
+# Slice probes (phase 5.1) — targeted queries for slices the corpus barely covers
+# (follow-ups, topic switches, URLs, numbers outside maths, short, Hinglish).
+#
+# NOT part of the corpus: devtools.eval_data never loads this directory, so these are
+# never trained on or used for tuning. They're a fixed check for whether a slice is weak:
+#     uv run python -m devtools.error_analysis --source probes
+# Hand-written (synthetic) — real-dev/real-test remain the scoreboard. Only unambiguous
+# labels here; if a reasonable person could pick two routes, the query isn't a probe.
+
+# ── follow-ups that continue the topic ───────────────────────────────────────
+- id: probe-follow-git-pushed
+  query: "and what if I already pushed it?"
+  route: CODING
+  history:
+    - {role: user, content: "how do I undo my last git commit?"}
+    - {role: assistant, content: "Use git reset --soft HEAD~1 to undo it but keep the changes staged."}
+- id: probe-follow-dict
+  query: "can you show it with a dict instead?"
+  route: CODING
+  history:
+    - {role: user, content: "explain python list comprehensions with an example"}
+    - {role: assistant, content: "squares = [x*x for x in range(5)] builds a list of squares in one line."}
+- id: probe-follow-error-still
+  query: "still getting the same error"
+  route: CODING
+  history:
+    - {role: user, content: "TypeError: 'NoneType' object is not subscriptable when I read the config"}
+    - {role: assistant, content: "load_config() returned None. Check the file path and return the parsed dict."}
+- id: probe-follow-equation
+  query: "now do the same for 5x - 7 = 18"
+  route: MATH
+  history:
+    - {role: user, content: "solve 2x + 3 = 11"}
+    - {role: assistant, content: "2x = 8, so x = 4."}
+- id: probe-follow-percent
+  query: "and 18%?"
+  route: MATH
+  history:
+    - {role: user, content: "what's 15% of 2400?"}
+    - {role: assistant, content: "15% of 2400 is 360."}
+- id: probe-follow-funnier
+  query: "make it funnier"
+  route: CREATIVE
+  history:
+    - {role: user, content: "write a haiku about monsoon rain"}
+    - {role: assistant, content: "Grey clouds roll inland / the first drops drum on tin roofs / the earth breathes again"}
+- id: probe-follow-continue-story
+  query: "continue it, and give the robot a name"
+  route: CREATIVE
+  history:
+    - {role: user, content: "write a short story about a lonely robot in a junkyard"}
+    - {role: assistant, content: "The robot sorted bolts every night, waiting for someone to need them..."}
+- id: probe-follow-weather-tomorrow
+  query: "and tomorrow?"
+  route: WEATHER
+  history:
+    - {role: user, content: "what's the weather in Mumbai today?"}
+    - {role: assistant, content: "Mumbai today: 29°C, humid, light showers in the evening."}
+- id: probe-follow-search-promax
+  query: "what about the pro max?"
+  route: SEARCH
+  history:
+    - {role: user, content: "what's the current price of the latest iPhone in India?"}
+    - {role: assistant, content: "The base model currently sells for about ₹79,900 [1]."}
+- id: probe-follow-search-mom
+  query: "who was player of the match?"
+  route: SEARCH
+  history:
+    - {role: user, content: "who won yesterday's IPL match?"}
+    - {role: assistant, content: "Mumbai Indians won by 6 wickets [1]."}
+- id: probe-follow-reasoning
+  query: "what if I mostly build data pipelines though? think it through"
+  route: REASONING
+  history:
+    - {role: user, content: "should I learn rust or go next for backend work? weigh the trade-offs"}
+    - {role: assistant, content: "Go is quicker to be productive in; Rust gives more control and safety..."}
+- id: probe-follow-general-booster
+  query: "why do some of them need a booster then?"
+  route: GENERAL
+  history:
+    - {role: user, content: "how do vaccines work?"}
+    - {role: assistant, content: "They train your immune system to recognise a pathogen without causing the disease."}
+
+# ── topic switches: the new message must NOT inherit the previous route ──────
+- id: probe-switch-coding-to-general
+  query: "what's the capital of Australia?"
+  route: GENERAL
+  history:
+    - {role: user, content: "how do I undo my last git commit?"}
+    - {role: assistant, content: "Use git reset --soft HEAD~1."}
+- id: probe-switch-weather-to-creative
+  query: "write a limerick about a lazy cat"
+  route: CREATIVE
+  history:
+    - {role: user, content: "will it rain in Pune tomorrow?"}
+    - {role: assistant, content: "Pune tomorrow: cloudy, 60% chance of rain."}
+- id: probe-switch-math-to-coding
+  query: "how do I reverse a linked list in python?"
+  route: CODING
+  history:
+    - {role: user, content: "what's 15% of 2400?"}
+    - {role: assistant, content: "360."}
+- id: probe-switch-creative-to-weather
+  query: "what's the weather in Delhi tomorrow?"
+  route: WEATHER
+  history:
+    - {role: user, content: "write a poem about the sea"}
+    - {role: assistant, content: "The tide returns like an old friend..."}
+- id: probe-switch-search-to-math
+  query: "is 1001 a prime number?"
+  route: MATH
+  history:
+    - {role: user, content: "what's the latest news on the stock market?"}
+    - {role: assistant, content: "Markets closed higher today [1]."}
+- id: probe-switch-general-to-reasoning
+  query: "rent or buy if I might move in 2 years? think it through step by step"
+  route: REASONING
+  history:
+    - {role: user, content: "what's a good houseplant for low light?"}
+    - {role: assistant, content: "A snake plant or a ZZ plant."}
+
+# ── URLs (the user wants the page read, not code) ────────────────────────────
+- id: probe-url-summarise
+  query: "summarise https://example.com/blog/remote-work-study"
+  route: GENERAL
+- id: probe-url-article
+  query: "what does this article say about inflation? https://www.example.com/markets/inflation-outlook"
+  route: GENERAL
+- id: probe-url-wiki
+  query: "give me the key points from https://en.wikipedia.org/wiki/Monsoon"
+  route: GENERAL
+- id: probe-url-simple-english
+  query: "explain the page at https://example.org/terms in simple english"
+  route: GENERAL
+- id: probe-url-repo-bug
+  query: "my build fails with a missing module error, repo is https://github.com/someone/project — how do I fix it?"
+  route: CODING
+
+# ── numbers that aren't maths ────────────────────────────────────────────────
+- id: probe-num-worldcup
+  query: "who won the 2026 FIFA World Cup final and what was the score?"
+  route: SEARCH
+- id: probe-num-1947
+  query: "what happened in India in 1947?"
+  route: GENERAL
+- id: probe-num-poem-year
+  query: "write a 4 line poem about the year ending"
+  route: CREATIVE
+- id: probe-num-weather-date
+  query: "what's the forecast for Pune on 24 December?"
+  route: WEATHER
+- id: probe-num-iphone-price
+  query: "iphone 16 price in india today"
+  route: SEARCH
+- id: probe-num-top10
+  query: "top 10 places to visit in Gujarat"
+  route: GENERAL
+- id: probe-num-workout
+  query: "give me 5 tips for a 30 minute home workout"
+  route: GENERAL
+
+# ── short ────────────────────────────────────────────────────────────────────
+- id: probe-short-thanks
+  query: "thanks!"
+  route: GENERAL
+- id: probe-short-regex
+  query: "regex for email validation"
+  route: CODING
+- id: probe-short-rain
+  query: "rain tomorrow in Surat?"
+  route: WEATHER
+- id: probe-short-haiku
+  query: "haiku about chai"
+  route: CREATIVE
+- id: probe-short-btc
+  query: "bitcoin price right now"
+  route: SEARCH
+
+# ── Hinglish (Hindi in Latin script) ─────────────────────────────────────────
+- id: probe-hi-sort
+  query: "python me list ko sort kaise karte hai?"
+  route: CODING
+- id: probe-hi-rain
+  query: "kal Ahmedabad me baarish hogi kya?"
+  route: WEATHER
+- id: probe-hi-poem
+  query: "baarish par ek chhoti si kavita likho"
+  route: CREATIVE
+- id: probe-hi-percent
+  query: "1800 ka 25% kitna hoga?"
+  route: MATH
+- id: probe-hi-news
+  query: "aaj ki top news kya hai?"
+  route: SEARCH
+- id: probe-hi-general
+  query: "chai banane ka sahi tarika kya hai?"
+  route: GENERAL
