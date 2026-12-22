@@ -17,6 +17,11 @@ jobs:
         run: uv sync --frozen
 
       - name: Run routing eval
+        # Gate the router config we intend to run (learned router), not the regex code default
+        env:
+          SEMANTIC_V2_ENABLED: "true"
+          LEARNED_ROUTER_ENABLED: "true"
+          RERANKER_ENABLED: "false"
         run: uv run --frozen pytest tests/eval/ -v --tb=short
 
       - name: Upload eval report

@@ -1,5 +1,6 @@
 """
 Krishna Runtime — regression gate (stability metrics)
+Gates on the held-out TEST split (see devtools/eval_data.py) — train/dev may be tuned on.
 Gates on four metrics that remain stable as the adversarial corpus grows:
   1. precision_at_confident — when HIGH band, how often correct?
   2. recall_per_route       — per non-GENERAL route, what fraction routed correctly?
@@ -27,7 +28,7 @@ def test_stability_gates() -> None:
         pytest.skip("No eval report — run test_routing_accuracy first")
 
     latest = json.loads(report_path.read_text())
-    sm = latest.get("stability_metrics")
+    sm = latest.get("splits", {}).get("test", {}).get("stability_metrics")
     if not sm:
         pytest.skip("Report missing stability_metrics — re-run eval")
 

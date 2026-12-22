@@ -101,7 +101,8 @@ Returns an `ExecutionPlan`. `classify()` is async (LLM classifier uses `httpx.As
 | 5 | `context.py` | Conversational momentum bias from last N turns |
 | 6 | `conflicts.py` | Dominant intent suppresses weaker ones |
 | 7 | `confidence.py` | Weighted formula → final route + band |
-| 7.5 | `reranker.py` | Cross-encoder reranker for close-call candidates (behind `RERANKER_ENABLED`) |
+| 7b | `learned.py` + `features.py` | Calibrated classifier over embedding + all stage scores; replaces 7 and 7.5 (behind `LEARNED_ROUTER_ENABLED`) |
+| 7.5 | `reranker.py` | Cross-encoder reranker for close-call candidates (behind `RERANKER_ENABLED`; skipped when 7b decided) |
 | 8 | `llm_classifier.py` | LLM rescue for LOW/MEDIUM band (behind `LLM_CLASSIFIER_ENABLED`) |
 | 9 | `semantic.py` | fastembed v1, MEDIUM band only (legacy, behind `SEMANTIC_ENABLED`) |
 | 10 | `planner.py` | Maps route + band → `ExecutionPlan` |
@@ -179,6 +180,7 @@ All flags default to `False` except `SAFETY_ENABLED` and `INTERSTITIAL_ENABLED` 
 | `HALLUCINATION_GUARD_ENABLED` | stream buffer → uncertainty detection → SearXNG RAG fallback |
 | `DEBUG_ROUTING` | full prompt trace per request at DEBUG level (router loggers only) |
 | `SHADOW_ROUTER_ENABLED` | runs classify() a second time in a thread pool, logs disagreements |
+| `LEARNED_ROUTER_ENABLED` | learned router from `LEARNED_ROUTER_PATH` (`config/router_model.npz`); needs fastembed. When it decides, the reranker and LLM classifier are skipped |
 | `AUTH_ENABLED` | Bearer auth — `AUTH_TOKEN` for inference, `ADMIN_TOKEN` for `/api/krishna/*` admin routes |
 | `INTERSTITIAL_ENABLED` | streams "Searching the web..." style notices before slow ops (default on) |
 
@@ -196,7 +198,23 @@ Fires on GENERAL and REASONING only. Buffers first ~800 chars of stream, scans f
 - `GET /api/krishna/stats` — aggregated route counts, confidence bands, latency
 - `GET /api/krishna/tools` · `/health` · `/config` — registered tools, dependency health, route config summary
 - `router/trace.py` — `RouteTrace` dataclass + `TraceBuffer` ring buffer
-- `tests/eval/` — offline routing accuracy eval + regression gates
+- `tests/eval/` — offline routing accuracy eval + regression gates (gates run on the held-out **test** split)
+
+### Learned Router and the Eval Data Discipline
+
+`devtools/eval_data.py` is the single source of truth for splits, shared by the eval and the trainer:
+- **Stable hash split** of each corpus entry id: 60% train / 20% dev / 20% test. Adding entries never reshuffles existing ones.
+- **Leakage guard:** entries that duplicate or near-duplicate (cosine ≥ 0.95) a `config/prototypes.yaml` phrase are forced into train. Exact and near-duplicate corpus entries are grouped so twins always share a split.
+- **Use of splits:** train (+ prototypes) fits weights; dev chooses hyperparameters, calibration temperature and band thresholds; **test is only ever reported**. Never tune on test.
+
+```bash
+uv run python -m devtools.eval_data                       # split sizes + leakage report
+uv run python -m devtools.train_router                    # retrain → config/router_model.npz (commit it)
+SEMANTIC_V2_ENABLED=true LEARNED_ROUTER_ENABLED=true RERANKER_ENABLED=false uv run pytest tests/eval/ -v
+uv run python -m devtools.eval_escalation --model <tag>   # does LLM escalation help? (needs Ollama)
+```
+
+**Retrain after** changing the corpus, the prototypes, or any stage that feeds `router/features.py` (intents, domains, structure, context, conflicts, semantic_v2). `tests/test_learned_router.py` fails if the shipped model no longer matches the feature layout, or if train-time and serve-time features diverge. scikit-learn is dev-only; serving is numpy.
 
 ## Deployment
 

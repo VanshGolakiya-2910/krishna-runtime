@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 
+from config.settings import settings
+from devtools.eval_data import SPLITS, assign_splits, find_leaks, load_prototypes
 from router.router import classify
 from tests.helpers import build_chat_body
 
@@ -33,7 +35,24 @@ def _write_markdown(report: dict) -> None:
     lines.append(f"**Generated:** {report['timestamp']}")
     lines.append(f"**Corpus size:** {report['corpus_size']}")
     overall = report["overall"]
-    lines.append(f"**Overall accuracy:** {overall['accuracy']:.1%} ({overall['correct']}/{overall['total']})\n")
+    lines.append(f"**Overall accuracy:** {overall['accuracy']:.1%} ({overall['correct']}/{overall['total']})")
+    lines.append(f"**Config:** {report.get('config')}  ·  **Leaked (forced to train):** {report.get('leakage', {}).get('count')}\n")
+
+    if report.get("splits"):
+        lines.append("## Per split (test = held out; report this one)\n")
+        lines.append("| Split | Accuracy | N | HIGH-band precision | ECE |")
+        lines.append("|-------|----------|---|---------------------|-----|")
+        for name, m in report["splits"].items():
+            lines.append(
+                f"| {name} | {m['overall']['accuracy']:.1%} | {m['overall']['total']} | "
+                f"{m['stability_metrics']['precision_at_confident']:.1%} | {m['calibration']['ece']:.3f} |"
+            )
+        lines.append("\n### Calibration (all splits, locks excluded)\n")
+        lines.append("| Confidence | N | Mean conf | Accuracy |")
+        lines.append("|------------|---|-----------|----------|")
+        for b in report["calibration"]["bins"]:
+            lines.append(f"| {b['bin']} | {b['count']} | {b['mean_conf']:.3f} | {b['accuracy']:.1%} |")
+        lines.append("")
 
     lines.append("## Per-route metrics\n")
     lines.append("| Route | Precision | Recall | F1 | Support |")
@@ -77,9 +96,73 @@ def _write_markdown(report: dict) -> None:
     (REPORTS_DIR / "latest.md").write_text("\n".join(lines) + "\n")
 
 
+def _metrics(results: list[dict]) -> dict:
+    """Accuracy, per-route P/R/F1, stability metrics and calibration for one slice."""
+    total = len(results)
+    correct = sum(1 for r in results if r["correct"])
+
+    per_route: dict[str, dict] = {}
+    for route in sorted(set(r["expected_route"] for r in results)):
+        tp = sum(1 for r in results if r["expected_route"] == route and r["actual_route"] == route)
+        fp = sum(1 for r in results if r["expected_route"] != route and r["actual_route"] == route)
+        fn = sum(1 for r in results if r["expected_route"] == route and r["actual_route"] != route)
+        precision = tp / (tp + fp) if (tp + fp) else 0
+        recall = tp / (tp + fn) if (tp + fn) else 0
+        f1 = 2 * precision * recall / (precision + recall) if (precision + recall) else 0
+        per_route[route] = {
+            "precision": round(precision, 3), "recall": round(recall, 3), "f1": round(f1, 3),
+            "support": tp + fn,
+        }
+
+    # Accuracy by the band the router *assigned* (what confidence claims vs. delivers)
+    per_actual_band: dict[str, dict] = {}
+    for band in ("LOCK", "HIGH", "MEDIUM", "LOW"):
+        rows = [r for r in results if r["actual_band"] == band]
+        if rows:
+            per_actual_band[band] = {
+                "accuracy": round(sum(r["correct"] for r in rows) / len(rows), 3), "count": len(rows),
+            }
+
+    # Reliability table: accuracy per confidence bin (locks excluded — always 1.0)
+    calibration = []
+    scored = [r for r in results if r["actual_band"] != "LOCK"]
+    for lo in (0.0, 0.2, 0.4, 0.6, 0.8):
+        rows = [r for r in scored if lo <= r["confidence"] < lo + 0.2 or (lo == 0.8 and r["confidence"] >= 1.0)]
+        if rows:
+            calibration.append({
+                "bin": f"{lo:.1f}-{lo + 0.2:.1f}", "count": len(rows),
+                "mean_conf": round(sum(r["confidence"] for r in rows) / len(rows), 3),
+                "accuracy": round(sum(r["correct"] for r in rows) / len(rows), 3),
+            })
+    ece = sum(abs(b["accuracy"] - b["mean_conf"]) * b["count"] for b in calibration) / len(scored) if scored else 0.0
+
+    high_band = [r for r in results if r["actual_band"] == "HIGH"]
+    general_predictions = [r for r in results if r["actual_route"] == "GENERAL"]
+    stability_metrics = {
+        "precision_at_confident": round(sum(r["correct"] for r in high_band) / len(high_band), 4) if high_band else 0.0,
+        "recall_per_route": {
+            route: m["recall"] for route, m in per_route.items() if route != "GENERAL"
+        },
+        "general_fpr": round(
+            sum(1 for r in general_predictions if r["expected_route"] != "GENERAL") / len(general_predictions), 4
+        ) if general_predictions else 0.0,
+        "high_band_coverage": round(len(high_band) / total, 4) if total else 0.0,
+    }
+
+    return {
+        "overall": {"accuracy": round(correct / total, 4) if total else 0, "correct": correct, "total": total},
+        "per_route": per_route,
+        "per_actual_band": per_actual_band,
+        "calibration": {"bins": calibration, "ece": round(ece, 4)},
+        "stability_metrics": stability_metrics,
+    }
+
+
 @pytest.mark.asyncio
 async def test_routing_accuracy(corpus: list[dict]) -> None:
     REPORTS_DIR.mkdir(exist_ok=True)
+    leaks = find_leaks(corpus, load_prototypes())
+    splits = assign_splits(corpus, leaks)
     results: list[dict] = []
 
     for entry in corpus:
@@ -87,6 +170,7 @@ async def test_routing_accuracy(corpus: list[dict]) -> None:
         plan = await classify(body)
         results.append({
             "id": entry["id"],
+            "split": splits[entry["id"]],
             "query": entry["query"][:80],
             "expected_route": entry["route"],
             "actual_route": plan.route,
@@ -96,27 +180,9 @@ async def test_routing_accuracy(corpus: list[dict]) -> None:
             "correct": plan.route == entry["route"],
         })
 
-    correct = sum(1 for r in results if r["correct"])
-    total = len(results)
-    accuracy = correct / total if total else 0
+    all_metrics = _metrics(results)
 
-    per_route: dict[str, dict] = {}
-    routes = sorted(set(r["expected_route"] for r in results))
-    for route in routes:
-        tp = sum(1 for r in results if r["expected_route"] == route and r["actual_route"] == route)
-        fp = sum(1 for r in results if r["expected_route"] != route and r["actual_route"] == route)
-        fn = sum(1 for r in results if r["expected_route"] == route and r["actual_route"] != route)
-        precision = tp / (tp + fp) if (tp + fp) else 0
-        recall = tp / (tp + fn) if (tp + fn) else 0
-        f1 = 2 * precision * recall / (precision + recall) if (precision + recall) else 0
-        support = sum(1 for r in results if r["expected_route"] == route)
-        per_route[route] = {
-            "precision": round(precision, 3),
-            "recall": round(recall, 3),
-            "f1": round(f1, 3),
-            "support": support,
-        }
-
+    # Legacy: accuracy by the band the corpus *expects* (kept for baseline comparison)
     per_band: dict[str, dict] = {}
     for band in ("LOCK", "HIGH", "MEDIUM", "LOW"):
         band_results = [r for r in results if r.get("expected_band") == band]
@@ -133,46 +199,24 @@ async def test_routing_accuracy(corpus: list[dict]) -> None:
 
     misroutes = [r for r in results if not r["correct"]]
 
-    # ── Stability metrics ────────────────────────────────────────────────────
-    high_band = [r for r in results if r["actual_band"] == "HIGH"]
-    precision_at_confident = (
-        sum(1 for r in high_band if r["correct"]) / len(high_band)
-        if high_band else 0.0
-    )
-
-    non_general_routes = sorted(set(r["expected_route"] for r in results) - {"GENERAL"})
-    recall_per_route: dict[str, float] = {}
-    for route in non_general_routes:
-        expected = [r for r in results if r["expected_route"] == route]
-        if expected:
-            recall_per_route[route] = sum(1 for r in expected if r["actual_route"] == route) / len(expected)
-
-    general_predictions = [r for r in results if r["actual_route"] == "GENERAL"]
-    general_fpr = (
-        sum(1 for r in general_predictions if r["expected_route"] != "GENERAL") / len(general_predictions)
-        if general_predictions else 0.0
-    )
-
-    high_band_coverage = len(high_band) / total if total else 0.0
-
-    stability_metrics = {
-        "precision_at_confident": round(precision_at_confident, 4),
-        "recall_per_route": {r: round(v, 4) for r, v in recall_per_route.items()},
-        "general_fpr": round(general_fpr, 4),
-        "high_band_coverage": round(high_band_coverage, 4),
-    }
-
     report = {
         "timestamp": time.strftime("%Y-%m-%d %H:%M"),
-        "corpus_size": total,
-        "overall": {"accuracy": round(accuracy, 4), "correct": correct, "total": total},
-        "per_route": per_route,
+        "corpus_size": len(results),
+        "config": {
+            "semantic_v2": settings.SEMANTIC_V2_ENABLED,
+            "learned": settings.LEARNED_ROUTER_ENABLED,
+            "reranker": settings.RERANKER_ENABLED,
+            "llm_classifier": settings.LLM_CLASSIFIER_ENABLED,
+        },
+        "leakage": {"count": len(leaks), "exact": sum(v == "exact" for v in leaks.values())},
+        **all_metrics,
         "per_band": per_band,
-        "stability_metrics": stability_metrics,
+        "splits": {s: _metrics([r for r in results if r["split"] == s]) for s in SPLITS},
         "confusion": confusion,
         "misroutes": [
             {
                 "id": r["id"],
+                "split": r["split"],
                 "query": r["query"],
                 "expected": r["expected_route"],
                 "actual": r["actual_route"],

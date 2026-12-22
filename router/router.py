@@ -38,7 +38,9 @@ from .semantic import score_semantic, apply_semantic_adjustment
 from .semantic_v2 import score_semantic_v2
 from . import llm_classifier
 from . import reranker
-from .trace import RouteTrace, emit
+from . import learned
+from .features import build_vector
+from .trace import RouteTrace, StageResult, emit
 from . import shadow
 from routes import RouteRegistry
 
@@ -105,7 +107,8 @@ async def classify(body: dict) -> ExecutionPlan:
 
     # ── Stage 2: Semantic v2 (primary signal when enabled) ───────────────────
     semantic_scores: dict[str, float] = {}
-    if settings.SEMANTIC_V2_ENABLED:
+    use_learned = settings.LEARNED_ROUTER_ENABLED and learned.is_available()
+    if settings.SEMANTIC_V2_ENABLED or use_learned:
         prototypes = _ensure_prototypes()
         semantic_scores = score_semantic_v2(ctx.cleaned_text, prototypes, trace)
         if settings.RERANKER_ENABLED:
@@ -137,9 +140,26 @@ async def classify(body: dict) -> ExecutionPlan:
         semantic_scores    = semantic_scores if semantic_scores else None,
     )
 
-    # ── Stage 7.5: Cross-encoder reranker (close calls only) ────────────────
+    # ── Stage 7b: Learned router (replaces 7 + 7.5 when enabled) ─────────────
     method = "semantic" if semantic_scores else "deterministic"
-    if settings.RERANKER_ENABLED and reranker.is_available() and band in ("HIGH", "MEDIUM"):
+    learned_used = False
+    if use_learned:
+        t0 = time.perf_counter()
+        vec = build_vector(ctx, {
+            "semantic_v2": semantic_scores, "intent": intent_scores, "domain": domain_scores,
+            "structure": structure_scores, "context": context_scores, "conflict": conflict_penalties,
+        })
+        if vec is not None:
+            probs = learned.predict(vec)
+            route, confidence, band = learned.decide(probs)
+            method, learned_used = "learned", True
+            trace.learned = StageResult(
+                scores=probs, fired=f"winner={route} p={confidence:.3f} band={band}",
+                latency_ms=round((time.perf_counter() - t0) * 1000, 3),
+            )
+
+    # ── Stage 7.5: Cross-encoder reranker (close calls only) ────────────────
+    if not learned_used and settings.RERANKER_ENABLED and reranker.is_available() and band in ("HIGH", "MEDIUM"):
         rerank_result = reranker.rerank_top_candidates(
             ctx.cleaned_text, trace.confidence.scores, trace,
             margin_threshold=settings.RERANKER_MARGIN_THRESHOLD,
@@ -149,7 +169,10 @@ async def classify(body: dict) -> ExecutionPlan:
             method = "reranker"
 
     # ── Stage 8: LLM classifier rescue (LOW + MEDIUM band) ──────────────────
-    if band in ("LOW", "MEDIUM") and settings.LLM_CLASSIFIER_ENABLED:
+    # Skipped when the learned router decided: on the laptop eval (2026-12-22) small LLMs
+    # (llama3.2:3b, qwen3:1.7b) were *less* accurate than the learned router on its own
+    # MEDIUM cases. Re-measure with devtools.eval_escalation before re-enabling.
+    if band in ("LOW", "MEDIUM") and settings.LLM_CLASSIFIER_ENABLED and not learned_used:
         llm_result = await llm_classifier.classify_low(
             ctx.cleaned_text, settings.LLM_CLASSIFIER_MODEL, trace,
             current_route=route, current_band=band,

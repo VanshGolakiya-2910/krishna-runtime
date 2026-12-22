@@ -36,6 +36,7 @@ class RouteTrace:
     semantic_v2:      StageResult | None = None     # Phase 4
     reranker:         StageResult | None = None     # Phase 8
     llm_classifier:   StageResult | None = None     # Phase 4
+    learned:          StageResult | None = None     # learned router (probabilities)
     final_route:      str = ""
     confidence_band:  str = ""
     confidence_score: float = 0.0

@@ -27,6 +27,11 @@ def _init_router():
     init_buffer(50)
     if settings.SEMANTIC_V2_ENABLED and embeddings.init(settings.EMBEDDING_MODEL):
         embeddings.build_prototype_centroids(_ensure_prototypes())
+    if settings.LEARNED_ROUTER_ENABLED:
+        from router import learned
+        if not embeddings.is_available():
+            embeddings.init(settings.EMBEDDING_MODEL)
+        learned.load(settings.LEARNED_ROUTER_PATH)
     if settings.RERANKER_ENABLED:
         reranker.init(settings.RERANKER_MODEL)
     return settings
@@ -51,7 +56,7 @@ def _print_plan(query: str, plan, as_json: bool) -> None:
     print(f"  → {plan.route}  band={plan.confidence_band}  conf={plan.confidence:.3f}  "
           f"method={plan.method}  model={plan.model}  "
           f"({trace.get('total_latency_ms', 0):.1f} ms)")
-    for stage in (*_STAGES, "reranker", "llm_classifier"):
+    for stage in (*_STAGES, "learned", "reranker", "llm_classifier"):
         res = trace.get(stage)
         if not res:
             continue
@@ -75,7 +80,7 @@ def main(argv: list[str] | None = None) -> int:
 
     import os
     print(f"profile={os.environ.get('KRISHNA_PROFILE') or '(none)'}  semantic_v2={settings.SEMANTIC_V2_ENABLED}  "
-          f"reranker={settings.RERANKER_ENABLED}  llm_classifier={settings.LLM_CLASSIFIER_ENABLED}",
+          f"learned={settings.LEARNED_ROUTER_ENABLED}  reranker={settings.RERANKER_ENABLED}  llm_classifier={settings.LLM_CLASSIFIER_ENABLED}",
           file=sys.stderr)
 
     def run(q: str) -> None:

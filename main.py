@@ -16,7 +16,7 @@ from pipeline.orchestrator import run_pipeline
 from config.settings import settings
 from router.trace import init_buffer, get_buffer
 from router import semantic, shadow, embeddings
-from router import llm_classifier, reranker
+from router import llm_classifier, reranker, learned
 from pipeline import circuit_breaker
 from middleware.auth import AuthMiddleware
 from middleware.error_envelope import ErrorEnvelopeMiddleware
@@ -54,10 +54,13 @@ async def lifespan(app: FastAPI):
         ok = semantic.warmup(settings.SEMANTIC_MODEL)
         if not ok:
             log.warning("Semantic layer requested but fastembed unavailable — falling back to deterministic only")
-    if settings.SEMANTIC_V2_ENABLED:
+    if settings.SEMANTIC_V2_ENABLED or settings.LEARNED_ROUTER_ENABLED:
         ok = embeddings.init(settings.EMBEDDING_MODEL)
         if not ok:
             log.warning("Semantic v2 requested but fastembed unavailable — falling back to regex")
+    if settings.LEARNED_ROUTER_ENABLED:
+        if not (embeddings.is_available() and learned.load(settings.LEARNED_ROUTER_PATH)):
+            log.warning("Learned router requested but unavailable — using the weighted formula")
     if settings.RERANKER_ENABLED:
         ok = reranker.init(settings.RERANKER_MODEL)
         if not ok:

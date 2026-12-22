@@ -1,29 +1,18 @@
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
-import yaml
 
 from config.settings import settings
-
-CORPUS_DIR = Path(__file__).parent / "corpus"
-
-
-def _load_corpus() -> list[dict]:
-    entries: list[dict] = []
-    for f in sorted(CORPUS_DIR.glob("*.yaml")):
-        with f.open() as fh:
-            data = yaml.safe_load(fh) or []
-            entries.extend(data)
-    return entries
-
+from devtools.eval_data import load_corpus as _load_corpus
 
 @pytest.fixture(scope="session", autouse=True)
 def _init_embeddings():
-    if settings.SEMANTIC_V2_ENABLED:
+    if settings.SEMANTIC_V2_ENABLED or settings.LEARNED_ROUTER_ENABLED:
         from router.embeddings import init
         init(settings.EMBEDDING_MODEL)
+    if settings.LEARNED_ROUTER_ENABLED:
+        from router import learned
+        assert learned.load(settings.LEARNED_ROUTER_PATH), "LEARNED_ROUTER_ENABLED but model failed to load"
     if settings.RERANKER_ENABLED:
         from router.reranker import init as reranker_init
         reranker_init(settings.RERANKER_MODEL)
@@ -37,3 +26,12 @@ def corpus() -> list[dict]:
     assert not dupes, f"Duplicate corpus IDs: {set(dupes)}"
     assert len(entries) >= 450, f"Corpus too small: {len(entries)} < 450"
     return entries
+
+
+def pytest_collection_modifyitems(items):
+    """Run the accuracy eval before the regression gate.
+
+    Files run alphabetically, so test_no_regression.py would otherwise gate on the
+    *previous* run's report.
+    """
+    items.sort(key=lambda item: "test_no_regression" in item.nodeid)

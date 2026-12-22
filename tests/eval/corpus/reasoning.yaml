@@ -291,3 +291,10 @@
     - role: assistant
       content: "Here is a first take."
   source: hand
+
+# ── Observed in local end-to-end testing ─────────────────────────────────────
+- id: reasoning-observed-001
+  query: "Is it better to rent or buy a house if I might move in 3 years? think it through"
+  route: REASONING
+  source: observed
+  notes: "misrouted to GENERAL by semantic+reranker (2026-12-22 laptop chat test)"

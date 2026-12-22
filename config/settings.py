@@ -70,6 +70,12 @@ class Settings(BaseSettings):
     SEMANTIC_V2_ENABLED:    bool = False
     EMBEDDING_MODEL:        str  = "BAAI/bge-small-en-v1.5"
 
+    # Learned router (Phase 2 v2) — calibrated classifier over embeddings + stage scores.
+    # Train with: uv run python -m devtools.train_router. Replaces the weighted formula and
+    # the reranker when enabled; locks and the LLM classifier still apply.
+    LEARNED_ROUTER_ENABLED: bool = False
+    LEARNED_ROUTER_PATH:    str  = "config/router_model.npz"
+
     # Cross-encoder reranker — breaks ties when top-2 semantic candidates are close
     RERANKER_ENABLED:           bool  = False
     RERANKER_MODEL:             str   = "Xenova/ms-marco-MiniLM-L-6-v2"
