@@ -128,6 +128,11 @@ class Settings(BaseSettings):
 
     # Observability
     TRACE_BUFFER_SIZE: int = 100
+    # Dev dashboard at /api/krishna/dashboard. Also keeps full query text in traces
+    # (needed to label from the UI), so keep it off where privacy matters.
+    DASHBOARD_ENABLED: bool = False
+    TRACE_LOG_PATH:    str  = ""          # NDJSON trace log; "" = off. Dev: logs/traces.ndjson
+    LABEL_DIR:         str  = "tests/eval/labelling"
     LOG_LEVEL:         str = "INFO"
     # Sets krishna.router.* loggers to DEBUG; httpx/uvicorn/fastapi stay at WARNING
     DEBUG_ROUTING:     bool = False

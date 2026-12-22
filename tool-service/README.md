@@ -13,6 +13,7 @@ Krishna :11435 ──HTTP──▶ Tool service :11436 ──▶ SearXNG · web 
 | `GET /health` | status + tool names (no auth) |
 | `GET /tools[?names=a,b]` | Ollama/OpenAI function schemas, ready to send as `tools` |
 | `POST /execute` | `{"name", "arguments", "caller"}` → result (below) |
+| `GET /status` | dependencies (sandbox image, SearXNG), per-tool stats, last 100 calls with caller. Used by Krishna's dashboard |
 | `POST /resolve` | mode A: pre-run tools for models that can't call them (below) |
 | `/mcp` | the same tools over **MCP** (Streamable HTTP, stateless, JSON responses) |
 | `GET /openapi.json` · `/docs` | OpenAPI — Open WebUI can register this as a tool server |

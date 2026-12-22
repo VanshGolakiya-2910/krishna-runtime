@@ -6,6 +6,7 @@ validation can never drift apart.
 """
 from __future__ import annotations
 
+import contextvars
 import time
 from dataclasses import dataclass
 from typing import Awaitable, Callable
@@ -59,6 +60,21 @@ class ToolSpec:
 
 _REGISTRY: dict[str, ToolSpec] = {}
 
+# Recent calls for /status (dashboard). Args are previewed, results are not stored.
+from collections import deque  # noqa: E402
+
+RECENT: deque[dict] = deque(maxlen=300)
+CALLER: contextvars.ContextVar[str] = contextvars.ContextVar("tool_caller", default="-")   # who called (dashboard)
+
+
+def _preview(args) -> str:
+    import json as _json
+    try:
+        s = _json.dumps(args, ensure_ascii=False, default=str)
+    except (TypeError, ValueError):
+        s = str(args)
+    return s if len(s) <= 160 else s[:157] + "..."
+
 
 def tool(name: str, description: str, args: type[BaseModel], timeout_s: float = 30.0):
     def deco(fn):
@@ -105,4 +121,7 @@ async def execute(name: str, raw_args: dict | str | None) -> ToolResult:
         log.exception("tool %s crashed", name)
         result = ToolResult.fail(name, f"{name} failed unexpectedly.")
     result.latency_ms = round((time.perf_counter() - t0) * 1000, 1)
+    RECENT.appendleft({"ts": round(time.time(), 3), "tool": name, "ok": result.ok, "latency_ms": result.latency_ms,
+                       "caller": CALLER.get(), "args": _preview(raw_args),
+                       "error": None if result.ok else result.content[:200], "chars": len(result.content)})
     return result

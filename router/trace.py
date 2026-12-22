@@ -9,7 +9,10 @@ from dataclasses import dataclass, field, asdict
 from collections import deque
 import json
 import logging
+import threading
 import time
+import uuid
+from pathlib import Path
 
 log = logging.getLogger("krishna.router.trace")
 
@@ -44,6 +47,8 @@ class RouteTrace:
     method:           str = ""          # "lock" | "deterministic" | "semantic"
     total_latency_ms: float = 0.0
     execution:        dict | None = None
+    query:            str | None = None     # full text — only when DASHBOARD_ENABLED (dev)
+    history:          list | None = None    # previous user turns — only when DASHBOARD_ENABLED
 
 
 class TraceBuffer:
@@ -54,8 +59,14 @@ class TraceBuffer:
 
     def add(self, trace: RouteTrace) -> dict:
         d = asdict(trace)
+        d["id"] = uuid.uuid4().hex[:12]
+        d["ts"] = round(time.time(), 3)
         self._buf.appendleft(d)
+        write_trace_log(d)
         return d
+
+    def get(self, trace_id: str) -> dict | None:
+        return next((d for d in self._buf if d.get("id") == trace_id), None)
 
     def recent(self, n: int = 20) -> list[dict]:
         return list(self._buf)[:n]
@@ -100,6 +111,37 @@ class TraceBuffer:
             "avg_latency_by_route":   avg_latency_by_route,
             "general_runner_ups":     general_runner_ups,
         }
+
+
+# ── Optional on-disk trace log (TRACE_LOG_PATH, dev) ────────────────────────
+# Append-only NDJSON. A trace is written when routed and again when its response
+# finishes (with `execution`); readers keep the last record per id.
+_log_lock = threading.Lock()
+
+
+def write_trace_log(d: dict) -> None:
+    path = getattr(_settings(), "TRACE_LOG_PATH", "")
+    if not path:
+        return
+    try:
+        line = json.dumps(d, default=str, ensure_ascii=False)
+        with _log_lock:
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
+            with open(path, "a", encoding="utf-8") as fh:
+                fh.write(line + "\n")
+    except OSError as e:                      # never break a request over logging
+        log.warning("trace log write failed: %s", e)
+
+
+def trace_done(d: dict | None) -> None:
+    """Called when the response has finished and `execution` is attached."""
+    if d is not None:
+        write_trace_log(d)
+
+
+def _settings():
+    from config.settings import settings
+    return settings
 
 
 # Module-level singleton — imported by main.py for the debug endpoint

@@ -23,7 +23,7 @@ from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from mcp.server.transport_security import TransportSecuritySettings
 
 from tool_service.config import settings
-from tool_service.contract import execute, registry
+from tool_service.contract import CALLER, execute, registry
 
 log = logging.getLogger("tool_service.mcp")
 
@@ -53,6 +53,7 @@ def build_server() -> Server:
 
     @server.call_tool(validate_input=False)
     async def call_tool(name: str, arguments: dict):
+        CALLER.set("mcp")
         result = await execute(name, arguments)
         log.info("mcp call %s ok=%s %.0fms", name, result.ok, result.latency_ms)
         if not result.ok:

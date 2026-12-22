@@ -21,7 +21,8 @@ from starlette.routing import Route
 
 from tool_service import tools  # noqa: F401 — registers tools
 from tool_service.config import settings
-from tool_service.contract import ToolResult, execute, registry
+from tool_service.contract import CALLER, RECENT, ToolResult, execute, registry
+from tool_service.status import status_report
 from tool_service.mcp_server import MCPEndpoint, build_session_manager
 from tool_service.resolve import ResolveRequest, ResolveResponse, resolve
 
@@ -70,6 +71,7 @@ class ExecuteRequest(BaseModel):
 
 @app.post("/execute", response_model=ToolResult)
 async def execute_tool(req: ExecuteRequest) -> ToolResult:
+    CALLER.set(req.caller or "http")
     result = await execute(req.name, req.arguments)
     log.info("execute %s ok=%s %.0fms caller=%s", req.name, result.ok, result.latency_ms, req.caller or "-")
     return result
@@ -77,7 +79,14 @@ async def execute_tool(req: ExecuteRequest) -> ToolResult:
 
 @app.post("/resolve", response_model=ResolveResponse)
 async def resolve_tools(req: ResolveRequest) -> ResolveResponse:
+    CALLER.set(f"{req.caller or 'http'}/resolve")
     out = await resolve(req)
     log.info("resolve ran=%s skipped=%d %.0fms caller=%s", [r.tool for r in out.ran], len(out.skipped),
              out.latency_ms, req.caller or "-")
     return out
+
+
+@app.get("/status")
+async def status():
+    """Dashboard view: dependencies + recent calls + per-tool stats."""
+    return await status_report(list(RECENT))

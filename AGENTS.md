@@ -50,6 +50,7 @@ uv run python -m devtools.route "query"                             # router dec
 uv run python -m devtools.models --profile laptop-cpu [--pull] [--bench]   # status / pull (disk-checked) / benchmark → test-reports/
 KRISHNA_PROFILE=laptop-cpu uv run uvicorn main:app --port 11435     # run against local Ollama
 uv run python -m devtools.chat ["one-shot message"]                 # terminal chat through a running Krishna
+# dashboard (dev profiles): http://localhost:11435/api/krishna/dashboard
 uv run python -m devtools.label import chat-export.json             # real Open WebUI chats → pending labels (gitignored)
 uv run python -m devtools.label accept tests/eval/labelling/pending-<date>.yaml   # reviewed → corpus/observed.yaml
 ```
@@ -221,6 +222,7 @@ All flags default to `False` except `SAFETY_ENABLED` and `INTERSTITIAL_ENABLED` 
 | `AUTH_ENABLED` | Bearer auth — `AUTH_TOKEN` for inference, `ADMIN_TOKEN` for `/api/krishna/*` admin routes |
 | `INTERSTITIAL_ENABLED` | streams "Searching the web..." style notices before slow ops (default on) |
 | `TOOLS_V2_ENABLED` | tools via the tool service (`TOOL_SERVICE_URL`, `TOOL_SERVICE_TOKEN`, `TOOL_POLICY_PATH`); takes over from `TOOLS_ENABLED`. `TOOL_MODE`: `auto` (default) / `native` / `resolve` (mode A) |
+| `DASHBOARD_ENABLED` | dev dashboard at `/api/krishna/dashboard`; traces keep full query text. `TRACE_LOG_PATH` = NDJSON trace history (`""` = off), `LABEL_DIR` = where its labels go |
 | `MODEL_SELECTION` | `pinned` (default) or `registry`; see Model Selection. Tuning: `MODEL_MEMORY_BUDGET_GB`, `MODEL_SWAP_PENALTY`, `MODEL_SIZE_PENALTY_PER_GB`, `MODEL_ALLOWLIST`, `MODEL_REGISTRY_PATH` |
 
 ### Middleware (`middleware/`, registered in `main.py`)
@@ -232,6 +234,15 @@ Outermost first: `RequestIdMiddleware` (honours/sets `X-Request-Id`) → `Respon
 Fires on GENERAL and REASONING only. Buffers first ~800 chars of stream, scans for uncertainty phrases. On detection: discards buffer, fetches SearXNG results, re-submits with results injected as RAG context (no tools).
 
 ### Observability
+
+**Dev dashboard** (`DASHBOARD_ENABLED`, on in the dev profiles): `http://localhost:11435/api/krishna/dashboard`.
+- Health of Ollama, the tool service, SearXNG and the sandbox; loaded models; active config.
+- Latency, time-to-first-token and tok/s per route and per model; route and confidence-band mix; tool success rates and recent calls (from any caller: Krishna, mode A, MCP).
+- A live request feed. Click a row for the full trace: per-stage router scores, the learned router's top 3, model-selection candidates, tools and timings. `#trace=<id>` links straight to one request.
+- **"Was the route right?" buttons** write `tests/eval/labelling/pending-dashboard.yaml` (gitignored), the same format `devtools.label accept` reads.
+- Code: `dashboard/` (static page plus `api.py`). The data endpoints are admin paths; the page itself has no data.
+- History survives restarts via `TRACE_LOG_PATH` (`logs/traces.ndjson`, gitignored). It's append-only, written when a request is routed and again when its response finishes; readers keep the last record per id.
+- With the dashboard on, traces keep the **full query text** (needed for labelling). Keep it off wherever privacy matters.
 
 - `GET /api/krishna/debug?n=20` — last N route traces from in-memory ring buffer
 - `GET /api/krishna/stats` — aggregated route counts, confidence bands, latency

@@ -79,6 +79,17 @@ def _resolve_model(route: str, band: str) -> str:
     return getattr(settings, model_key, model_key)
 
 
+def _previous_user_turns(body: dict, n: int = 2) -> list[str]:
+    users = []
+    for m in body.get("messages") or []:
+        if m.get("role") == "user":
+            c = m.get("content", "")
+            if isinstance(c, list):
+                c = " ".join(p.get("text", "") for p in c if isinstance(p, dict))
+            users.append(str(c)[:500])
+    return users[:-1][-n:]
+
+
 async def classify(body: dict) -> ExecutionPlan:
     """Full routing pipeline. Returns an ExecutionPlan."""
     start = time.perf_counter()
@@ -86,6 +97,9 @@ async def classify(body: dict) -> ExecutionPlan:
 
     # ── Stage 0: Preprocess ───────────────────────────────────────────────────
     ctx = preprocess(body, trace)
+    if settings.DASHBOARD_ENABLED:          # dev only: full text so the dashboard can label it
+        trace.query = ctx.raw_text[:4000]
+        trace.history = _previous_user_turns(body)
 
     if not ctx.cleaned_text:
         plan, trace_dict = _make_plan("GENERAL", 1.0, "HIGH", "deterministic", trace, start, scores={})

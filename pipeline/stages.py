@@ -33,6 +33,7 @@ from pipeline.model_catalog import get_catalog
 from pipeline.model_select import Registry, SelectionPolicy, think_param
 from pipeline.model_select import select as select_model
 from pipeline import tool_loop
+from router.trace import trace_done
 from pipeline.tool_client import get_policy as get_tool_policy
 from pipeline.execution_trace import ExecutionTrace, ToolCall
 
@@ -415,6 +416,7 @@ def _attach_execution_trace(ctx: dict, etrace: ExecutionTrace) -> None:
     trace_dict = getattr(plan, "_trace_dict", None)
     if trace_dict is not None:
         trace_dict["execution"] = etrace.to_dict()
+        trace_done(trace_dict)
 
 
 def _inject_system_prompt(body: dict, system_prompt: str) -> None:

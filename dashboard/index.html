@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krishna Dev Dashboard</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --panel-2: #f1f3f6; --border: #e2e5ea; --text: #1b1f24; --muted: #667085;
+  --accent: #3b5bdb; --ok: #2b8a3e; --warn: #c27c0e; --bad: #c92a2a; --chip: #eef1f6;
+  --GENERAL: #868e96; --CODING: #4263eb; --MATH: #0c8599; --CREATIVE: #ae3ec9; --REASONING: #e8590c;
+  --SEARCH: #2f9e44; --WEATHER: #1c7ed6; --TITLE: #adb5bd; --OVERRIDE: #495057;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel-2: #1d212a; --border: #2a2f3a; --text: #e6e8ec; --muted: #8b93a3;
+    --accent: #748ffc; --ok: #51cf66; --warn: #fcc419; --bad: #ff6b6b; --chip: #222733;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text);
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--border);
+  padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+header h1 { font-size: 15px; margin: 0 6px 0 0; font-weight: 650; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: var(--chip); border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px;
+  font-size: 12px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
+.dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); } .dot.warn { background: var(--warn); }
+.spacer { flex: 1; }
+button, select, input { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--border);
+  border-radius: 6px; padding: 4px 9px; }
+button { cursor: pointer; } button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+main { padding: 14px 16px 40px; display: grid; gap: 14px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.kpi, .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+.kpi { padding: 10px 12px; }
+.kpi .label { color: var(--muted); font-size: 12px; }
+.kpi .value { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.kpi .sub { color: var(--muted); font-size: 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; }
+.card h2 { font-size: 13px; margin: 0; padding: 10px 12px; border-bottom: 1px solid var(--border); font-weight: 650;
+  display: flex; align-items: center; gap: 8px; }
+.card h2 .hint { color: var(--muted); font-weight: 400; font-size: 12px; }
+.card .body { padding: 10px 12px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 12px; white-space: nowrap; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+td.mono { white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+.bar { height: 8px; border-radius: 4px; background: var(--panel-2); overflow: hidden; min-width: 60px; }
+.bar > span { display: block; height: 100%; border-radius: 4px; }
+.route { font-weight: 600; font-size: 11px; padding: 1px 7px; border-radius: 4px; color: #fff; white-space: nowrap; }
+.band { font-size: 11px; color: var(--muted); }
+.tag { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--chip); border: 1px solid var(--border);
+  white-space: nowrap; display: inline-block; margin: 1px 2px 1px 0; }
+.tag.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--border)); }
+.tag.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--border)); }
+.tag.ok { color: var(--ok); }
+.muted { color: var(--muted); }
+.mono { font-family: var(--mono); font-size: 12px; }
+.feed-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#feed tbody tr { cursor: pointer; }
+#feed tbody tr:hover { background: var(--panel-2); }
+#feed tbody tr.sel { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.q { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conf { display: flex; align-items: center; gap: 6px; }
+.conf .bar { width: 46px; min-width: 46px; }
+aside { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); background: var(--panel);
+  border-left: 1px solid var(--border); box-shadow: -8px 0 24px rgba(0,0,0,.12); z-index: 10; overflow-y: auto;
+  transform: translateX(105%); transition: transform .18s ease; }
+aside.open { transform: none; }
+aside .head { position: sticky; top: 0; background: var(--panel); border-bottom: 1px solid var(--border);
+  padding: 10px 14px; display: flex; gap: 8px; align-items: center; }
+aside section { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+aside h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
+.query-box { white-space: pre-wrap; background: var(--panel-2); border-radius: 6px; padding: 8px 10px;
+  max-height: 180px; overflow: auto; }
+.kv { display: grid; grid-template-columns: 130px 1fr; gap: 3px 10px; }
+.kv div:nth-child(odd) { color: var(--muted); }
+.label-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.label-buttons button.current { outline: 2px solid var(--accent); }
+.heat td { text-align: right; font-family: var(--mono); font-size: 11px; }
+.empty { padding: 24px; text-align: center; color: var(--muted); }
+.toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
+  padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; z-index: 20; pointer-events: none; }
+.toast.show { opacity: .95; }
+@media (max-width: 700px) { .q { max-width: 180px; } .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Krishna · dev</h1>
+  <div class="chips" id="health"></div>
+  <div class="spacer"></div>
+  <div class="chips" id="config"></div>
+  <label class="chip"><input type="checkbox" id="live" checked style="margin:0"> live</label>
+  <span class="muted" id="updated">—</span>
+  <button id="tokenBtn" title="Admin token (only needed when AUTH_ENABLED)">token</button>
+</header>
+
+<main>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid">
+    <div class="card"><h2>Routes <span class="hint">share of requests · confidence band mix</span></h2><div class="body" id="routes"></div></div>
+    <div class="card"><h2>Latency by route <span class="hint">end-to-end, ms</span></h2><div class="body" id="latency"></div></div>
+    <div class="card"><h2>Models <span class="hint">what actually answered</span></h2><div class="body" id="models"></div></div>
+    <div class="card"><h2>Tools <span class="hint">tool service · last 300 calls</span></h2><div class="body" id="tools"></div></div>
+  </div>
+
+  <div class="card">
+    <h2>Requests <span class="hint" id="feedHint"></span></h2>
+    <div class="body">
+      <div class="feed-controls" style="margin-bottom:8px">
+        <select id="fRoute"><option value="">all routes</option></select>
+        <select id="fFlag">
+          <option value="">everything</option>
+          <option value="problems">problems only</option>
+          <option value="uncertain">MEDIUM / LOW band</option>
+          <option value="tools">used tools</option>
+        </select>
+        <input id="fText" placeholder="search query…" style="min-width:200px">
+        <select id="fWindow"><option value="50">last 50</option><option value="200" selected>last 200</option><option value="1000">last 1000</option></select>
+      </div>
+      <table id="feed">
+        <thead><tr>
+          <th>time</th><th>query</th><th>route</th><th>confidence</th><th class="hide-sm">model</th>
+          <th>tools</th><th class="num">latency</th><th class="num hide-sm">ttft</th><th class="num hide-sm">tok/s</th><th>flags</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Recent tool calls <span class="hint">all callers: Krishna, mode A, MCP</span></h2>
+    <div class="body" id="toolCalls"></div>
+  </div>
+</main>
+
+<aside id="drawer">
+  <div class="head"><strong id="dTitle">Request</strong><div class="spacer"></div><button id="dClose">close ✕</button></div>
+  <div id="dBody"></div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const ROUTES = ["GENERAL","CODING","MATH","CREATIVE","REASONING","SEARCH","WEATHER"];
+const BASE = "/api/krishna";
+let TOKEN = ""; try { TOKEN = localStorage.getItem("krishna_admin_token") || ""; } catch (e) {}
+let state = { traces: [], status: null, models: null, selected: null, source: "" };
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtMs = (v) => v == null ? "—" : v >= 10000 ? (v/1000).toFixed(1) + " s" : v >= 1000 ? (v/1000).toFixed(2) + " s" : Math.round(v) + " ms";
+const pct = (arr, q) => { if (!arr.length) return null; const s = [...arr].sort((a,b)=>a-b); return s[Math.min(s.length-1, Math.floor(q*s.length))]; };
+const routeColor = (r) => `var(--${r}, var(--muted))`;
+const routeTag = (r) => `<span class="route" style="background:${routeColor(r)}">${esc(r)}</span>`;
+const timeOf = (ts) => ts ? new Date(ts*1000).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"}) : "—";
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2600); }
+
+async function api(path, opts = {}) {
+  const headers = Object.assign({}, opts.headers || {});
+  if (TOKEN) headers["Authorization"] = "Bearer " + TOKEN;
+  const r = await fetch(BASE + path, Object.assign({}, opts, { headers }));
+  if (r.status === 401 || r.status === 403) throw new Error("auth");
+  if (!r.ok) { let d = ""; try { d = (await r.json()).detail || ""; } catch (e) {} throw new Error(d || ("HTTP " + r.status)); }
+  return r.json();
+}
+
+// ── derived per-trace facts ────────────────────────────────────────────────
+function facts(t) {
+  const e = t.execution || null;
+  const tools = (e && e.tools) || [];
+  const flags = [];
+  if (!e) flags.push(["no model run", "warn", "answered before inference (e.g. math solver) or still running"]);
+  if (e && e.status_code >= 400) flags.push(["HTTP " + e.status_code, "bad", "error response"]);
+  if (e && e.fallback_fired) flags.push(["fallback", "warn", "fallback model used: " + (e.fallback_model || "")]);
+  if (e && e.guard_triggered) flags.push(["guard", "warn", "hallucination guard fired"]);
+  if (tools.some(x => !x.success)) flags.push(["tool failed", "bad", "a tool call failed"]);
+  if (t.confidence_band === "LOW") flags.push(["LOW", "warn", "low confidence → GENERAL fallback"]);
+  return { e, tools, flags, latency: e ? e.latency_ms : null };
+}
+const isProblem = (f) => f.flags.some(x => x[1] === "bad" || ["fallback","guard","no model run"].includes(x[0]));
+
+// ── rendering ──────────────────────────────────────────────────────────────
+function renderHeader() {
+  const s = state.status;
+  const chips = [];
+  if (s) {
+    const o = s.ollama, ts = s.tool_service, deps = (ts && ts.dependencies) || {};
+    chips.push(`<span class="chip" title="${esc(o.error || "")}"><span class="dot ${o.ok?"ok":"bad"}"></span>Ollama ${esc(o.version || "")}</span>`);
+    const loaded = (o.loaded || []).map(m => m.name).join(", ");
+    chips.push(`<span class="chip" title="loaded in memory">⬤ ${esc(loaded || "nothing loaded")}</span>`);
+    if (s.krishna.tools_v2) {
+      chips.push(`<span class="chip" title="${esc(ts.error || "")}"><span class="dot ${ts.ok?"ok":"bad"}"></span>tool service</span>`);
+      for (const [k, v] of Object.entries(deps))
+        chips.push(`<span class="chip" title="${esc(v.detail)}"><span class="dot ${v.ok?"ok":"bad"}"></span>${esc(k)}</span>`);
+    }
+    const k = s.krishna;
+    $("#config").innerHTML = [
+      `profile <b>${esc(k.profile)}</b>`, `models <b>${esc(k.model_selection)}</b>`,
+      `router <b>${k.learned_router ? "learned" : k.semantic_v2 ? "semantic" : "regex"}</b>`,
+      `tools <b>${k.tools_v2 ? esc(k.tool_mode) : "off"}</b>`,
+      `history <b>${k.trace_log ? "on disk" : "memory"}</b>`,
+    ].map(x => `<span class="chip">${x}</span>`).join("");
+  }
+  $("#health").innerHTML = chips.join("");
+}
+
+function windowed() { return state.traces.slice(0, +$("#fWindow").value); }
+
+function renderKpis() {
+  const ts = windowed(), fs = ts.map(facts);
+  const lat = fs.map(f => f.latency).filter(v => v != null);
+  const ttft = fs.map(f => f.e && f.e.ttft_ms).filter(v => v != null && v > 5);
+  const tps = fs.map(f => f.e && f.e.gen_tok_s).filter(v => v);
+  const tc = fs.flatMap(f => f.tools), tok = tc.filter(x => x.success).length;
+  const probs = fs.filter(isProblem).length;
+  const uncertain = ts.filter(t => t.confidence_band === "MEDIUM" || t.confidence_band === "LOW").length;
+  const k = (label, value, sub, cls = "") => `<div class="kpi"><div class="label">${label}</div><div class="value ${cls}">${value}</div><div class="sub">${sub}</div></div>`;
+  $("#kpis").innerHTML = [
+    k("Requests", ts.length, `source: ${esc(state.source)}`),
+    k("Median latency", fmtMs(pct(lat, .5)), `p95 ${fmtMs(pct(lat, .95))}`),
+    k("Time to first token", fmtMs(pct(ttft, .5)), "median, streamed"),
+    k("Generation speed", tps.length ? (tps.reduce((a,b)=>a+b,0)/tps.length).toFixed(1) + " tok/s" : "—", "mean over requests"),
+    k("Tool calls", tc.length, tc.length ? `${Math.round(100*tok/tc.length)}% succeeded` : "none in window"),
+    k("Uncertain routing", uncertain, `MEDIUM/LOW band · ${ts.length ? Math.round(100*uncertain/ts.length) : 0}%`),
+    k("Problems", probs, "fallback · guard · errors · skipped model", probs ? "" : ""),
+  ].join("");
+}
+
+function renderRoutes() {
+  const ts = windowed();
+  if (!ts.length) { $("#routes").innerHTML = `<div class="empty">No requests yet — chat through Krishna.</div>`; return; }
+  const by = {};
+  for (const t of ts) { const r = by[t.final_route] ||= { n: 0, HIGH: 0, LOCK: 0, MEDIUM: 0, LOW: 0 }; r.n++; r[t.confidence_band] = (r[t.confidence_band] || 0) + 1; }
+  const rows = Object.entries(by).sort((a,b) => b[1].n - a[1].n);
+  const max = rows[0][1].n;
+  $("#routes").innerHTML = `<table><thead><tr><th>route</th><th class="num">n</th><th style="width:40%"></th><th>bands</th></tr></thead><tbody>` +
+    rows.map(([r, v]) => `<tr><td>${routeTag(r)}</td><td class="num">${v.n}</td>
+      <td><div class="bar"><span style="width:${100*v.n/max}%;background:${routeColor(r)}"></span></div></td>
+      <td class="muted">${["LOCK","HIGH","MEDIUM","LOW"].filter(b => v[b]).map(b => `${b[0]}${b.slice(1).toLowerCase()} ${v[b]}`).join(" · ")}</td></tr>`).join("") + `</tbody></table>`;
+}
+
+function renderLatency() {
+  const by = {};
+  for (const t of windowed()) { const f = facts(t); if (f.latency == null) continue; (by[t.final_route] ||= { lat: [], ttft: [] }).lat.push(f.latency); if (f.e.ttft_ms > 5) by[t.final_route].ttft.push(f.e.ttft_ms); }
+  const rows = Object.entries(by).sort((a,b) => pct(b[1].lat,.5) - pct(a[1].lat,.5));
+  if (!rows.length) { $("#latency").innerHTML = `<div class="empty">No completed requests yet.</div>`; return; }
+  const max = Math.max(...rows.map(([,v]) => pct(v.lat,.95)));
+  $("#latency").innerHTML = `<table><thead><tr><th>route</th><th class="num">p50</th><th class="num">p95</th><th class="num">ttft p50</th><th style="width:30%"></th></tr></thead><tbody>` +
+    rows.map(([r, v]) => { const p50 = pct(v.lat,.5), p95 = pct(v.lat,.95);
+      return `<tr><td>${routeTag(r)}</td><td class="num">${fmtMs(p50)}</td><td class="num">${fmtMs(p95)}</td><td class="num">${fmtMs(pct(v.ttft,.5))}</td>
+      <td><div class="bar" title="p50 solid, p95 light"><span style="width:${100*p95/max}%;background:color-mix(in srgb, ${routeColor(r)} 35%, transparent);position:relative">
+      <span style="position:absolute;left:0;top:0;bottom:0;width:${100*p50/p95}%;background:${routeColor(r)};border-radius:4px"></span></span></div></td></tr>`; }).join("") + `</tbody></table>`;
+}
+
+function renderModels() {
+  const by = {};
+  for (const t of windowed()) { const f = facts(t); const m = (f.e && f.e.actual_model) || t.model; if (!m) continue;
+    const x = by[m] ||= { n: 0, tps: [], lat: [], routes: {} }; x.n++; if (f.e && f.e.gen_tok_s) x.tps.push(f.e.gen_tok_s); if (f.latency != null) x.lat.push(f.latency); x.routes[t.final_route] = (x.routes[t.final_route]||0)+1; }
+  const loaded = new Set(((state.status && state.status.ollama.loaded) || []).map(m => m.name));
+  const rows = Object.entries(by).sort((a,b) => b[1].n - a[1].n);
+  let html = rows.length ? `<table><thead><tr><th>model</th><th class="num">n</th><th class="num">tok/s</th><th class="num">p50</th><th>routes</th></tr></thead><tbody>` +
+    rows.map(([m, v]) => `<tr><td class="mono">${loaded.has(m) ? "⬤ " : ""}${esc(m)}</td><td class="num">${v.n}</td>
+      <td class="num">${v.tps.length ? (v.tps.reduce((a,b)=>a+b,0)/v.tps.length).toFixed(1) : "—"}</td><td class="num">${fmtMs(pct(v.lat,.5))}</td>
+      <td>${Object.keys(v.routes).map(r => `<span class="tag">${esc(r)} ${v.routes[r]}</span>`).join("")}</td></tr>`).join("") + `</tbody></table>`
+    : `<div class="empty">No requests yet.</div>`;
+  const sel = state.models && state.models.routes;
+  if (sel) {
+    html += `<div style="margin-top:10px" class="muted">Current pick per route (${esc(state.models.mode)} mode):</div><div style="margin-top:4px">` +
+      Object.entries(sel).map(([r, v]) => { const pick = (v.normal && v.normal.model) || v.model || "—";
+        return `<span class="tag" title="${esc((v.normal && v.normal.reason) || "")}">${esc(r)} → ${esc(pick)}</span>`; }).join("") + `</div>`;
+  }
+  $("#models").innerHTML = html;
+}
+
+function renderTools() {
+  const ts = state.status && state.status.tool_service;
+  if (!ts || !ts.ok) { $("#tools").innerHTML = `<div class="empty">${state.status && !state.status.krishna.tools_v2 ? "Tools v2 is off (TOOLS_V2_ENABLED=false)." : "Tool service unreachable — start it: cd tool-service && uv run uvicorn tool_service.app:app --port 11436"}</div>`; $("#toolCalls").innerHTML = ""; return; }
+  const per = ts.per_tool || {};
+  $("#tools").innerHTML = `<table><thead><tr><th>tool</th><th class="num">calls</th><th class="num">ok</th><th class="num">p50</th><th class="num">p95</th></tr></thead><tbody>` +
+    Object.entries(per).map(([n, v]) => `<tr><td class="mono">${esc(n)}</td><td class="num">${v.calls}</td>
+      <td class="num">${v.calls ? `<span class="${v.ok===v.calls?"":"tag bad"}">${Math.round(100*v.ok/v.calls)}%</span>` : "—"}</td>
+      <td class="num">${fmtMs(v.p50_ms)}</td><td class="num">${fmtMs(v.p95_ms)}</td></tr>`).join("") + `</tbody></table>`;
+  const recent = ts.recent || [];
+  $("#toolCalls").innerHTML = recent.length ? `<table><thead><tr><th>time</th><th>tool</th><th>caller</th><th>args</th><th class="num">latency</th><th>result</th></tr></thead><tbody>` +
+    recent.slice(0, 40).map(c => `<tr><td class="muted">${timeOf(c.ts)}</td><td class="mono">${esc(c.tool)}</td><td class="muted">${esc(c.caller)}</td>
+      <td class="mono q" title="${esc(c.args)}">${esc(c.args)}</td><td class="num">${fmtMs(c.latency_ms)}</td>
+      <td>${c.ok ? `<span class="tag ok">ok · ${c.chars} chars</span>` : `<span class="tag bad" title="${esc(c.error)}">${esc((c.error||"failed").slice(0,60))}</span>`}</td></tr>`).join("") + `</tbody></table>`
+    : `<div class="empty">No tool calls yet.</div>`;
+}
+
+function filtered() {
+  const r = $("#fRoute").value, fl = $("#fFlag").value, q = $("#fText").value.trim().toLowerCase();
+  return windowed().filter(t => {
+    if (r && t.final_route !== r) return false;
+    const f = facts(t);
+    if (fl === "problems" && !isProblem(f)) return false;
+    if (fl === "uncertain" && !["MEDIUM","LOW"].includes(t.confidence_band)) return false;
+    if (fl === "tools" && !f.tools.length) return false;
+    if (q && !((t.query || t.query_preview || "").toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+
+function renderFeed() {
+  const rows = filtered();
+  $("#feedHint").textContent = `${rows.length} shown · click a row for the full trace`;
+  const tb = $("#feed tbody");
+  if (!rows.length) { tb.innerHTML = `<tr><td colspan="10" class="empty">Nothing matches.</td></tr>`; return; }
+  tb.innerHTML = rows.slice(0, 300).map(t => {
+    const f = facts(t), c = t.confidence_score || 0;
+    return `<tr data-id="${esc(t.id)}" class="${state.selected === t.id ? "sel" : ""}">
+      <td class="muted">${timeOf(t.ts)}</td>
+      <td class="q" title="${esc(t.query || t.query_preview)}">${esc(t.query || t.query_preview)}</td>
+      <td>${routeTag(t.final_route)} <span class="band">${esc(t.confidence_band)}</span></td>
+      <td><div class="conf"><div class="bar"><span style="width:${100*c}%;background:${c >= .7 ? "var(--ok)" : c >= .3 ? "var(--warn)" : "var(--bad)"}"></span></div><span class="muted">${c.toFixed(2)}</span></div></td>
+      <td class="mono hide-sm">${esc((f.e && f.e.actual_model) || t.model)}</td>
+      <td>${f.tools.map(x => `<span class="tag ${x.success ? "" : "bad"}">${esc(x.name)}</span>`).join("")}</td>
+      <td class="num">${fmtMs(f.latency)}</td>
+      <td class="num hide-sm">${f.e && f.e.ttft_ms > 5 ? fmtMs(f.e.ttft_ms) : "—"}</td>
+      <td class="num hide-sm">${f.e && f.e.gen_tok_s ? f.e.gen_tok_s.toFixed(1) : "—"}</td>
+      <td>${f.flags.map(x => `<span class="tag ${x[1]}" title="${esc(x[2])}">${esc(x[0])}</span>`).join("")}</td></tr>`;
+  }).join("");
+}
+
+// ── detail drawer ──────────────────────────────────────────────────────────
+function stageTable(t) {
+  const stages = [["learned","learned"],["semantic_v2","semantic"],["intent","intent"],["structure","structure"],["domain","domain"],
+                  ["context_bias","context"],["conflict","conflict"],["confidence","confidence"],["reranker","reranker"],["llm_classifier","llm"]];
+  const present = stages.filter(([k]) => t[k] && t[k].scores && Object.keys(t[k].scores).length);
+  if (!present.length) return `<div class="muted">No stage scores (lock or short-circuit).</div>`;
+  const cell = (v) => { if (v == null) return `<td class="muted">·</td>`; const a = Math.max(0, Math.min(1, Math.abs(v)));
+    return `<td style="background:color-mix(in srgb, ${v < 0 ? "var(--bad)" : "var(--accent)"} ${Math.round(a*55)}%, transparent)">${v.toFixed(2)}</td>`; };
+  return `<div style="overflow-x:auto"><table class="heat"><thead><tr><th>stage</th>${ROUTES.map(r => `<th class="num">${r.slice(0,4)}</th>`).join("")}</tr></thead><tbody>` +
+    present.map(([k, label]) => `<tr><td style="text-align:left;font-family:inherit" class="muted">${label}${t[k].fired ? ` <span title="${esc(t[k].fired)}">·</span>` : ""}</td>${ROUTES.map(r => cell(t[k].scores[r])).join("")}</tr>`).join("") +
+    `</tbody></table></div>`;
+}
+
+function openDrawer(id) {
+  const t = state.traces.find(x => x.id === id); if (!t) return;
+  state.selected = id; renderFeed();
+  const f = facts(t), e = f.e, ms = t.model_selection;
+  const learned = t.learned && t.learned.scores ? Object.entries(t.learned.scores).sort((a,b)=>b[1]-a[1]).slice(0,3) : [];
+  $("#dTitle").innerHTML = `${routeTag(t.final_route)} <span class="band">${esc(t.confidence_band)} · ${(t.confidence_score||0).toFixed(3)} · ${esc(t.method)}</span>`;
+  $("#dBody").innerHTML = `
+    <section><h3>Query</h3>
+      ${(t.history || []).map(h => `<div class="query-box muted" style="margin-bottom:6px">${esc(h)}</div>`).join("")}
+      <div class="query-box">${esc(t.query || t.query_preview)}</div>
+      ${t.query ? "" : `<div class="muted" style="margin-top:6px">Only the 80-char preview was recorded (DASHBOARD_ENABLED was off).</div>`}
+    </section>
+    <section><h3>Was the route right?</h3>
+      <div class="label-buttons">${ROUTES.map(r => `<button data-label="${r}" class="${r === t.final_route ? "current" : ""}">${r === t.final_route ? "✓ " : ""}${r}</button>`).join("")}</div>
+      <div class="muted" style="margin-top:6px">Click the correct route (✓ = router's choice; clicking it confirms). Goes to <span class="mono">tests/eval/labelling/pending-dashboard.yaml</span> → <span class="mono">devtools.label accept</span>.</div>
+    </section>
+    <section><h3>Routing</h3>
+      ${learned.length ? `<div style="margin-bottom:8px">${learned.map(([r,p]) => `<div class="conf" style="margin:2px 0"><span style="width:90px">${routeTag(r)}</span><div class="bar" style="width:160px"><span style="width:${100*p}%;background:${routeColor(r)}"></span></div><span class="muted">${(100*p).toFixed(1)}%</span></div>`).join("")}<div class="muted">learned router · top 3</div></div>` : ""}
+      ${stageTable(t)}
+      <div class="muted" style="margin-top:6px">Routing took ${fmtMs(t.total_latency_ms)}.</div>
+    </section>
+    <section><h3>Model</h3>
+      <div class="kv"><div>answered by</div><div class="mono">${esc((e && e.actual_model) || t.model)}</div>
+        ${e && e.fallback_fired ? `<div>fallback</div><div>${esc(e.planned_model)} → ${esc(e.fallback_model)} (${esc(e.fallback_reason)})</div>` : ""}
+        ${ms ? `<div>why</div><div>${esc(ms.reason)}</div>` : ""}</div>
+      ${ms && ms.candidates ? `<table style="margin-top:8px"><thead><tr><th>candidate</th><th class="num">score</th><th class="num">strength</th><th>loaded</th></tr></thead><tbody>` +
+        ms.candidates.map(c => `<tr><td class="mono">${esc(c.model)}</td><td class="num">${(c.score??0).toFixed(3)}</td><td class="num">${(c.strength??0).toFixed(2)}</td><td>${c.loaded ? "yes" : ""}</td></tr>`).join("") + `</tbody></table>` : ""}
+    </section>
+    <section><h3>Execution</h3>
+      ${e ? `<div class="kv">
+        <div>total</div><div>${fmtMs(e.latency_ms)}</div><div>first byte</div><div>${fmtMs(e.ttft_ms)}</div>
+        <div>tokens</div><div>${e.eval_count ?? "—"} ${e.gen_tok_s ? `at ${e.gen_tok_s} tok/s` : ""}</div>
+        <div>status</div><div>${e.status_code ?? "—"} ${e.stream ? "· streamed" : ""}</div>
+        ${e.guard_triggered ? `<div>guard</div><div>hallucination guard fired</div>` : ""}</div>`
+        : `<div class="muted">No model run recorded — answered before inference (math solver, title, override) or still in flight.</div>`}
+      ${f.tools.length ? `<table style="margin-top:8px"><thead><tr><th>tool</th><th class="num">latency</th><th>result</th></tr></thead><tbody>` +
+        f.tools.map(x => `<tr><td class="mono">${esc(x.name)}</td><td class="num">${fmtMs(x.latency_ms)}</td><td>${x.success ? `<span class="tag ok">ok</span>` : `<span class="tag bad">failed</span>`}</td></tr>`).join("") + `</tbody></table>` : ""}
+    </section>
+    <section><h3>Raw trace</h3><details><summary class="muted">JSON</summary><pre class="mono" style="white-space:pre-wrap">${esc(JSON.stringify(t, null, 2))}</pre></details></section>`;
+  $("#drawer").classList.add("open");
+  if (location.hash !== "#trace=" + id) history.replaceState(null, "", "#trace=" + id);
+  $("#dBody").querySelectorAll("[data-label]").forEach(b => b.addEventListener("click", () => label(t, b.dataset.label)));
+}
+
+async function label(t, route) {
+  try {
+    const r = await api("/dashboard/label", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: t.id, route }) });
+    toast(route === t.final_route ? `Confirmed ${route} → ${r.entry_id}` : `Labelled ${route} (router said ${t.final_route})`);
+  } catch (err) { toast("Label failed: " + err.message); }
+}
+
+// ── data loading ───────────────────────────────────────────────────────────
+async function refresh() {
+  try {
+    const [tr, st, md] = await Promise.all([
+      api("/dashboard/traces?limit=1000"), api("/dashboard/status"), api("/models").catch(() => null)]);
+    state.traces = tr.traces || []; state.source = tr.source; state.status = st; state.models = md;
+    $("#updated").textContent = "updated " + new Date().toLocaleTimeString();
+    renderAll();
+  } catch (err) {
+    $("#updated").textContent = err.message === "auth" ? "needs admin token →" : "error: " + err.message;
+  }
+}
+function renderAll() { renderHeader(); renderKpis(); renderRoutes(); renderLatency(); renderModels(); renderTools(); renderFeed(); }
+
+$("#fRoute").innerHTML += ROUTES.map(r => `<option>${r}</option>`).join("");
+["#fRoute","#fFlag","#fWindow"].forEach(s => $(s).addEventListener("change", renderAll));
+$("#fText").addEventListener("input", renderFeed);
+$("#feed tbody").addEventListener("click", (ev) => { const tr = ev.target.closest("tr[data-id]"); if (tr) openDrawer(tr.dataset.id); });
+$("#dClose").addEventListener("click", () => { $("#drawer").classList.remove("open"); state.selected = null;
+  history.replaceState(null, "", location.pathname + location.search); renderFeed(); });
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") $("#dClose").click(); });
+$("#tokenBtn").addEventListener("click", () => {
+  const v = prompt("Admin token (ADMIN_TOKEN). Stored in this browser only.", TOKEN); if (v === null) return;
+  TOKEN = v.trim(); try { localStorage.setItem("krishna_admin_token", TOKEN); } catch (e) {} refresh();
+});
+refresh().then(() => { const m = location.hash.match(/^#trace=([\w-]+)/); if (m) openDrawer(m[1]); });
+setInterval(() => { if ($("#live").checked && !document.hidden) refresh(); }, 4000);
+</script>
+</body>
+</html>

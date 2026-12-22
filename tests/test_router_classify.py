@@ -79,7 +79,7 @@ async def test_classify_uses_semantic_layer_only_for_medium_band(monkeypatch):
     monkeypatch.setattr("router.router.compute_conflicts", lambda intent_scores, trace, raw_intent_scores: {"SEARCH": 0.0})
     monkeypatch.setattr("router.router.compute_confidence", lambda **kwargs: ("SEARCH", 0.25, "MEDIUM"))
     monkeypatch.setattr("router.router._make_plan", lambda route, confidence, band, method, trace, start, scores: ((route, confidence, band), None))
-    monkeypatch.setattr("router.router.settings", type("S", (), {"SEMANTIC_ENABLED": True, "SEMANTIC_V2_ENABLED": False, "LLM_CLASSIFIER_ENABLED": False, "RERANKER_ENABLED": False, "LEARNED_ROUTER_ENABLED": False, "CONTEXT_WINDOW_SIZE": 5, "CONFIDENCE_HIGH": 0.40, "CONFIDENCE_MEDIUM": 0.20, "SHADOW_ROUTER_ENABLED": False})())
+    monkeypatch.setattr("router.router.settings", type("S", (), {"SEMANTIC_ENABLED": True, "SEMANTIC_V2_ENABLED": False, "LLM_CLASSIFIER_ENABLED": False, "RERANKER_ENABLED": False, "LEARNED_ROUTER_ENABLED": False, "DASHBOARD_ENABLED": False, "CONTEXT_WINDOW_SIZE": 5, "CONFIDENCE_HIGH": 0.40, "CONFIDENCE_MEDIUM": 0.20, "SHADOW_ROUTER_ENABLED": False})())
 
     def fake_score_semantic(text, trace):
         calls["score"] += 1
@@ -109,7 +109,7 @@ async def test_classify_skips_semantic_layer_for_high_band(monkeypatch):
     monkeypatch.setattr("router.router.compute_conflicts", lambda intent_scores, trace, raw_intent_scores: {"SEARCH": 0.0})
     monkeypatch.setattr("router.router.compute_confidence", lambda **kwargs: ("SEARCH", 0.6, "HIGH"))
     monkeypatch.setattr("router.router._make_plan", lambda route, confidence, band, method, trace, start, scores: (band, None))
-    monkeypatch.setattr("router.router.settings", type("S", (), {"SEMANTIC_ENABLED": True, "SEMANTIC_V2_ENABLED": False, "LLM_CLASSIFIER_ENABLED": False, "RERANKER_ENABLED": False, "LEARNED_ROUTER_ENABLED": False, "CONTEXT_WINDOW_SIZE": 5, "CONFIDENCE_HIGH": 0.40, "CONFIDENCE_MEDIUM": 0.20, "SHADOW_ROUTER_ENABLED": False})())
+    monkeypatch.setattr("router.router.settings", type("S", (), {"SEMANTIC_ENABLED": True, "SEMANTIC_V2_ENABLED": False, "LLM_CLASSIFIER_ENABLED": False, "RERANKER_ENABLED": False, "LEARNED_ROUTER_ENABLED": False, "DASHBOARD_ENABLED": False, "CONTEXT_WINDOW_SIZE": 5, "CONFIDENCE_HIGH": 0.40, "CONFIDENCE_MEDIUM": 0.20, "SHADOW_ROUTER_ENABLED": False})())
 
     monkeypatch.setattr("router.router.score_semantic", lambda text, trace: (_ for _ in ()).throw(AssertionError("semantic should not run")))
 

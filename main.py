@@ -87,6 +87,10 @@ app.add_middleware(ErrorEnvelopeMiddleware)
 app.add_middleware(AuthMiddleware)
 app.add_middleware(ResponseMetadataMiddleware)
 
+# Dev dashboard (404 unless DASHBOARD_ENABLED) — registered before the passthrough catch-all
+from dashboard import router as dashboard_router  # noqa: E402
+app.include_router(dashboard_router)
+
 
 # ── Pipeline endpoints ─────────────────────────────────────────────────────────
 
