@@ -57,9 +57,29 @@ def test_eval_expr_edge_cases(expr, expected):
         ("15 percent of 80", "12"),
         ("7 * 8", "56"),
         ("what is 12.5% of 1,200", "150"),
+        ("hi, 15% of 80 please", "12"),
     ],
 )
 def test_try_arithmetic_extracts_human_phrasings(query, expected):
+    assert math_solver.try_arithmetic(query) == expected
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("37.5% of 2489 plus 17^3", "5846.375"),
+        ("what is 37.5% of 2489 + 17^3?", "5846.375"),
+        ("what is 100 + 10% of 50", "105"),
+        ("10% of 50 plus 20% of 100", "25"),
+        ("200 minus 15 percent of 80", "188"),
+        # Can't be read as one expression: None, never a partial answer
+        ("10% of 50% of 200", None),
+        ("20% of 50^2", None),
+        ("18% of 2350 plus tax", None),
+        ("a shirt costs $80 and is 20% of 400 dollars off, how much?", None),
+    ],
+)
+def test_try_arithmetic_percentage_in_larger_expression(query, expected):
     assert math_solver.try_arithmetic(query) == expected
 
 
@@ -104,25 +124,27 @@ def test_warmup_returns_true_with_sympy(monkeypatch):
     assert math_solver.warmup() is True
 
 
-def test_try_sympy_handles_factorial_when_enabled(monkeypatch):
-    fake_sympy = types.SimpleNamespace(
-        factorial=lambda n: 120 if n == 5 else 1,
-        sqrt=lambda val: f"sqrt({val})",
-        Symbol=lambda name: name,
-        sympify=lambda expr, locals=None: expr,
-        diff=lambda expr, x: f"diff({expr},{x})",
-        integrate=lambda expr, x: f"integrate({expr},{x})",
-        Eq=lambda lhs, rhs: ("Eq", lhs, rhs),
-        solve=lambda eq, var: [5],
-    )
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("factorial of 5", "120"),
+        ("square root of 9", "3"),
+        ("differentiate x**2", "d/dx(x**2) = 2*x"),
+        ("differentiate x**2 + 3*x", "d/dx(x**2 + 3*x) = 2*x + 3"),
+        ("what is the derivative of x^3?", "d/dx(x**3) = 3*x**2"),
+        ("derivative of sin(x)", "d/dx(sin(x)) = cos(x)"),
+        ("integral of x", "∫x dx = x**2/2 + C"),
+        ("solve 2*x = 10 for x", "x = 5"),
+        # Not fully understood: leave it to the model
+        ("factorial of 5 plus 1", None),
+        ("square root of 9 plus 5", None),
+        ("derivative of t^2", None),
+        ("what's the diff between 3 and 5", None),
+    ],
+)
+def test_try_sympy_with_real_sympy(monkeypatch, query, expected):
     monkeypatch.setattr(math_solver, "_sympy_ok", True)
-    monkeypatch.setitem(sys.modules, "sympy", fake_sympy)
-
-    assert math_solver._try_sympy("factorial of 5") == "120"
-    assert math_solver._try_sympy("square root of 9") == "sqrt(9)"
-    assert math_solver._try_sympy("differentiate x**2") == "d/dx(x**2) = diff(x**2,x)"
-    assert math_solver._try_sympy("integral of x") == "∫x dx = integrate(x,x) + C"
-    assert math_solver._try_sympy("solve 2*x = 10 for x") == "x = 5"
+    assert math_solver._try_sympy(query) == expected
 
 
 def test_try_sympy_returns_none_when_disabled(monkeypatch):

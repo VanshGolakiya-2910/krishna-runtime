@@ -53,6 +53,14 @@ def _ast_eval(node: ast.AST) -> float:
     raise ValueError(f"unsupported node: {type(node).__name__}")
 
 
+def _format_number(val: float) -> str:
+    if val == int(val) and abs(val) < 1e15:
+        return str(int(val))
+    if 1 <= abs(val) < 1e9:
+        return f"{round(val, 6):.15g}"   # .6g would round 5846.375 to 5846.38
+    return f"{val:.6g}"
+
+
 def _eval_expr(expr: str) -> Optional[str]:
     expr = expr.strip()
     expr = expr.replace("^", "**")
@@ -60,10 +68,7 @@ def _eval_expr(expr: str) -> Optional[str]:
     expr = expr.replace(",", "")   # strip thousands separators: "1,000"
     try:
         tree   = ast.parse(expr, mode="eval")
-        result = _ast_eval(tree.body)
-        if isinstance(result, float) and result == int(result) and abs(result) < 1e15:
-            return str(int(result))
-        return f"{result:.6g}"
+        return _format_number(_ast_eval(tree.body))
     except Exception:
         return None
 
@@ -79,6 +84,36 @@ _PERCENT_OF = re.compile(
     re.IGNORECASE,
 )
 _BARE_ARITH = re.compile(r"^[\d\s\+\-\*\/\^\(\)\.\%\×\÷,]+$")
+_WORD_OPS = (
+    (re.compile(r"\bplus\b", re.IGNORECASE), "+"),
+    (re.compile(r"\bminus\b", re.IGNORECASE), "-"),
+    (re.compile(r"\b(?:times|multiplied\s+by)\b", re.IGNORECASE), "*"),
+    (re.compile(r"\bdivided\s+by\b", re.IGNORECASE), "/"),
+)
+_MORE_MATHS = re.compile(
+    r"[\d+*/^×÷%]|\b(?:plus|minus|times|multiplied|divided|squared|cubed)\b", re.IGNORECASE
+)
+
+
+def _has_more_maths(q: str, m: re.Match) -> bool:
+    """True if the text around a match holds more maths, so the match alone isn't the answer."""
+    return bool(_MORE_MATHS.search(q[:m.start()] + " " + q[m.end():]))
+
+
+def _try_percentage(q: str, m: re.Match) -> Optional[str]:
+    """"15% of 847", alone, in a sentence, or as part of a larger expression."""
+    if not _has_more_maths(q, m):
+        return _eval_expr(f"{m.group(1)} / 100 * {m.group(2)}")
+
+    lead = _WHAT_IS.match(q)
+    expr = (lead.group(1) if lead else q).rstrip("?. ")
+    expr = _PERCENT_OF.sub(r"(\1 / 100 * \2)", expr)
+    for pattern, op in _WORD_OPS:
+        expr = pattern.sub(op, expr)
+    # A % or power right after the base ("10% of 50%", "20% of 50^2") applies to the base only
+    if not _BARE_ARITH.match(expr) or re.search(r"\)\s*(?:%|\^|\*\*)", expr):
+        return None
+    return _eval_expr(expr)
 
 
 def try_arithmetic(query: str) -> Optional[str]:
@@ -91,12 +126,7 @@ def try_arithmetic(query: str) -> Optional[str]:
     # Percentage: "15% of 847" or "15 percent of 847"
     m = _PERCENT_OF.search(q)
     if m:
-        pct  = float(m.group(1).replace(",", "")) / 100.0
-        base = float(m.group(2).replace(",", ""))
-        val  = base * pct
-        if val == int(val):
-            return str(int(val))
-        return f"{val:.6g}"
+        return _try_percentage(q, m)
 
     # "what is X" / "calculate X" / "compute X"
     m = _WHAT_IS.match(q)
@@ -127,8 +157,8 @@ def _safe_sympify(expr_str: str, local_dict: dict | None = None):
         if token in expr_str:
             raise ValueError(f"blocked token in expression: {token!r}")
 
-    from sympy.parsing.sympy_parser import parse_expr, standard_transformations, implicit_multiplication_application
-    transformations = standard_transformations + (implicit_multiplication_application,)
+    from sympy.parsing.sympy_parser import convert_xor, implicit_multiplication_application, parse_expr, standard_transformations
+    transformations = standard_transformations + (convert_xor, implicit_multiplication_application)
     return parse_expr(
         expr_str,
         local_dict=local_dict or {},
@@ -154,11 +184,11 @@ _SOLVE_PAT = re.compile(
     re.IGNORECASE | re.DOTALL,
 )
 _DIFF_PAT = re.compile(
-    r"\b(?:derivative|differentiate|diff)\b.{0,20}(?:of\s+)?(.+?)(?:\?|$)",
+    r"\b(?:derivative|differentiate|diff)\b(?:.{0,20}?\bof\b)?\s*(.+?)(?:\?|$)",
     re.IGNORECASE | re.DOTALL,
 )
 _INTEGRATE_PAT = re.compile(
-    r"\b(?:integral|integrate)\b.{0,20}(?:of\s+)?(.+?)(?:\?|$)",
+    r"\b(?:integral|integrate)\b(?:.{0,20}?\bof\b)?\s*(.+?)(?:\?|$)",
     re.IGNORECASE | re.DOTALL,
 )
 _FACTORIAL_PAT = re.compile(r"\bfactorial\s+(?:of\s+)?(\d+)\b", re.IGNORECASE)
@@ -176,12 +206,14 @@ def _try_sympy(query: str) -> Optional[str]:
     m = _FACTORIAL_PAT.search(q)
     if m:
         n = int(m.group(1))
-        if n > 1000:
+        if n > 1000 or _has_more_maths(q, m):
             return None
         return str(sympy.factorial(n))
 
     m = _SQRT_PAT.search(q)
     if m:
+        if _has_more_maths(q, m):
+            return None
         try:
             val = _safe_sympify(m.group(1))
             return str(sympy.sqrt(val))
@@ -194,6 +226,8 @@ def _try_sympy(query: str) -> Optional[str]:
         try:
             x    = sympy.Symbol("x")
             expr = _safe_sympify(expr_str, {"x": x})
+            if expr.free_symbols != {x}:   # another variable, or words read as symbols
+                return None
             res  = sympy.diff(expr, x)
             return f"d/dx({expr}) = {res}"
         except Exception:
@@ -205,6 +239,8 @@ def _try_sympy(query: str) -> Optional[str]:
         try:
             x    = sympy.Symbol("x")
             expr = _safe_sympify(expr_str, {"x": x})
+            if expr.free_symbols != {x}:   # another variable, or words read as symbols
+                return None
             res  = sympy.integrate(expr, x)
             return f"∫{expr} dx = {res} + C"
         except Exception:
