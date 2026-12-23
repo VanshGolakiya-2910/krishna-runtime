@@ -32,8 +32,11 @@ class ToolCache:
     def set(self, tool_name: str, arguments: dict, result: str, ttl: int) -> None:
         key = self._make_key(tool_name, arguments)
         with self._lock:
-            if len(self._store) >= self._max_size:
+            if key not in self._store and len(self._store) >= self._max_size:
                 self._evict_expired()
+                if len(self._store) >= self._max_size:
+                    oldest_key = min(self._store, key=lambda k: self._store[k][1])
+                    del self._store[oldest_key]
             self._store[key] = (result, time.monotonic() + ttl)
 
     def _evict_expired(self) -> None:

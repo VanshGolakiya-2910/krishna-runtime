@@ -45,3 +45,18 @@ def build_plan(
         think           = defn.think,
         scores          = scores or {},
     )
+
+
+def build_override_plan(model: str, method: str) -> ExecutionPlan:
+    return ExecutionPlan(
+        route           = "OVERRIDE",
+        confidence      = 1.0,
+        confidence_band = "LOCK",
+        model           = model,
+        temperature     = 0.7,
+        system_prompt   = None,
+        memory_mode     = "standard",
+        method          = method,
+        think           = None,
+        scores          = {},
+    )

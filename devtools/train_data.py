@@ -23,6 +23,7 @@ from devtools.eval_data import (REPO_ROOT, assign_splits, find_leaks, is_real, l
 
 DATA_DIR = REPO_ROOT / "data" / "router"
 PROBES_DIR = REPO_ROOT / "tests" / "eval" / "probes"
+TOPIC_DIR = REPO_ROOT / "tests" / "eval" / "topic_change"
 TASKS = ("GENERAL", "CODING", "MATH", "CREATIVE", "REASONING")
 LIVE = (None, "web", "weather")
 LEAK_COSINE = 0.92          # vs corpus dev/test and real entries
@@ -83,11 +84,21 @@ def load_raw() -> list[dict]:
     return entries
 
 
-def load_probes() -> list[dict]:
+def _load_items(folder: Path) -> list[dict]:
     out: list[dict] = []
-    for f in sorted(PROBES_DIR.glob("*.yaml")):
+    for f in sorted(folder.glob("*.yaml")):
         out.extend(yaml.safe_load(f.read_text(encoding="utf-8")) or [])
     return out
+
+
+def load_probes() -> list[dict]:
+    return _load_items(PROBES_DIR)
+
+
+def load_topic_change() -> list[dict]:
+    """Topic switches and follow-ups after a real-looking exchange. Kept apart from the probes so
+    probe scores stay comparable across runs; report-only, like them."""
+    return _load_items(TOPIC_DIR)
 
 
 def eval_items() -> list[dict]:
@@ -95,7 +106,7 @@ def eval_items() -> list[dict]:
     corpus = load_corpus()
     splits = assign_splits(corpus, find_leaks(corpus, load_prototypes()))   # same call as the eval and trainer
     held = [e for e in corpus if splits[e["id"]] in ("dev", "test") or is_real(e)]
-    return held + load_probes()
+    return held + load_probes() + load_topic_change()
 
 
 def _convo_text(e: dict) -> str:
@@ -122,7 +133,9 @@ def leaks(generated: list[dict], use_embeddings: bool = True) -> dict[str, str]:
         if embeddings.is_available() or embeddings.init():
             import numpy as np
             def unit(texts):
-                v = np.array(embeddings.encode_batch(texts))
+                # near-dup detection needs the gist, not 1,500-char public prompts (memory)
+                texts = [t[:400] for t in texts]
+                v = np.vstack([embeddings.encode_batch(texts[i:i + 64]) for i in range(0, len(texts), 64)])
                 return v / np.linalg.norm(v, axis=1, keepdims=True)
 
             rest = [g for g in generated if g["id"] not in out]
@@ -142,6 +155,17 @@ def leaks(generated: list[dict], use_embeddings: bool = True) -> dict[str, str]:
                     if over[gi].any():
                         j = int(np.argmax(np.where(over[gi], sims[gi], -1)))
                         out[g["id"]] = f"near-dup {sims[gi, j]:.3f}: {es[j]['id']}"
+            # A topic switch is a self-contained question, so its text alone must not be in training
+            # either, whatever history the training copy has (the loop above never compares those).
+            sw = [e for e in evals if "switch" in str(e["id"]) and e.get("history")]
+            gs = [g for g in rest if g["id"] not in out]
+            if sw and gs:
+                texts = sorted({g["query"] for g in gs})
+                sims = unit(texts) @ unit([e["query"] for e in sw]).T
+                hit = {t: (float(r.max()), sw[int(r.argmax())]["id"]) for t, r in zip(texts, sims) if r.max() >= LEAK_COSINE}
+                for g in gs:
+                    if g["query"] in hit:
+                        out[g["id"]] = "near-dup {:.3f}: {} (question alone)".format(*hit[g["query"]])
     return out
 
 

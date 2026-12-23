@@ -12,8 +12,10 @@ from pathlib import Path
 import httpx
 from fastapi.responses import StreamingResponse, JSONResponse
 
+from check import runner as check_runner
 from config.settings import settings
-from router.planner import ExecutionPlan, build_plan
+import re
+from router.planner import ExecutionPlan, build_plan, build_override_plan
 from router.trace import RouteTrace, emit as emit_trace
 from safety import check as safety_check
 from router.router import classify
@@ -32,7 +34,7 @@ from pipeline.fallback import get_available_model, set_request_chain
 from pipeline.model_catalog import get_catalog
 from pipeline.model_select import Registry, SelectionPolicy, think_param
 from pipeline.model_select import select as select_model
-from pipeline import tool_loop
+from pipeline import code_solve, tool_loop
 from router.trace import trace_done
 from pipeline.tool_client import get_policy as get_tool_policy
 from pipeline.execution_trace import ExecutionTrace, ToolCall
@@ -47,9 +49,22 @@ class SafetyStage:
         return settings.SAFETY_ENABLED
 
     async def run(self, body: dict, plan: ExecutionPlan | None, ctx: dict):
+        from safety import record_detection, is_rate_limited
+
+        request = ctx.get("request")
+        ip = request.client.host if request and request.client else "unknown"
+
+        if is_rate_limited(ip):
+            log.warning("safety: rate-limited IP %s — returning 429", ip)
+            return JSONResponse(
+                status_code=429,
+                content={"error": "Too many flagged requests. Please wait before retrying."},
+            )
+
         reason = safety_check(body)
         if reason:
-            log.warning("safety: injection signal detected — %s", reason)
+            log.warning("safety: injection signal detected — %s (ip=%s)", reason, ip)
+            record_detection(ip)
         return None
 
 
@@ -85,6 +100,73 @@ class TitleDetectStage:
                 msg["content"] = stripped
                 return _build_title_plan(body)
         return None
+
+
+_MODEL_PREFIX_RE = re.compile(r"^/(\S+:\S+)\s*(.*)", re.DOTALL)
+
+
+class ManualOverrideStage:
+    name = "manual_override"
+
+    def applies(self, body: dict, plan: ExecutionPlan | None) -> bool:
+        return plan is None
+
+    async def run(self, body: dict, plan: ExecutionPlan | None, ctx: dict) -> ExecutionPlan | None:
+        api_model = body.get("krishna_model")
+        if api_model:
+            body.pop("krishna_model")
+            log.info("pipeline: manual override (api) → model=%s", api_model)
+            return _build_override_plan(body, api_model, method="manual_api")
+
+        model = _extract_model_prefix(body)
+        if model:
+            log.info("pipeline: manual override (prefix) → model=%s", model)
+            return _build_override_plan(body, model, method="manual_prefix")
+
+        return None
+
+
+def _extract_model_prefix(body: dict) -> str | None:
+    prompt = body.get("prompt")
+    if isinstance(prompt, str):
+        m = _MODEL_PREFIX_RE.match(prompt.lstrip())
+        if m:
+            body["prompt"] = m.group(2)
+            return m.group(1)
+        return None
+
+    messages = body.get("messages", [])
+    for msg in reversed(messages):
+        if msg.get("role") != "user":
+            continue
+        content = msg.get("content", "")
+        if not isinstance(content, str):
+            continue
+        m = _MODEL_PREFIX_RE.match(content.lstrip())
+        if m:
+            msg["content"] = m.group(2)
+            return m.group(1)
+        break
+    return None
+
+
+def _build_override_plan(body: dict, model: str, method: str) -> ExecutionPlan:
+    start = time.perf_counter()
+    plan = build_override_plan(model, method)
+    original_model = body.get("model", settings.MODEL_GENERAL)
+    log.info(
+        "pipeline: route=OVERRIDE band=LOCK model=%s→%s method=%s",
+        original_model, model, method,
+    )
+    trace = RouteTrace()
+    trace.query_preview    = ""
+    trace.final_route      = "OVERRIDE"
+    trace.confidence_band  = "LOCK"
+    trace.confidence_score = 1.0
+    trace.model            = model
+    trace.method           = method
+    emit_trace(trace, start)
+    return plan
 
 
 class ClassifyStage:
@@ -251,22 +333,32 @@ class InferenceStage:
             etrace.fallback_reason = "circuit_breaker"
 
         etrace.actual_model = body["model"]
+        if settings.CHECK_ENABLED:
+            check_runner.strip_footers(body)
+        response = await self._infer(body, ollama, endpoint, route, ctx, etrace)
+        response = await check_runner.apply(response, body, ollama, endpoint, route, etrace)
+        return _finalize_trace(response, ctx, etrace)
 
+    async def _infer(self, body: dict, ollama, endpoint: str, route: str, ctx: dict, etrace: ExecutionTrace):
+        if settings.CODE_SOLVE_ENABLED and settings.TOOLS_V2_ENABLED and code_solve.applies(body, route, endpoint):
+            return await code_solve.respond(
+                body, await _code_writers(ollama), ollama, etrace,
+                answer=lambda b: transport.forward(b, ollama, endpoint, route=route),
+                fallback=lambda b: self._infer_plain(b, ollama, endpoint, route, ctx, etrace))
+        return await self._infer_plain(body, ollama, endpoint, route, ctx, etrace)
+
+    async def _infer_plain(self, body: dict, ollama, endpoint: str, route: str, ctx: dict, etrace: ExecutionTrace):
         offer = ctx.get("tools_v2") if settings.TOOLS_V2_ENABLED else None
         if offer is not None:
-            response = await tool_loop.run(body, ollama, endpoint, route, offer, etrace=etrace)
-            return _finalize_trace(response, ctx, etrace)
+            return await tool_loop.run(body, ollama, endpoint, route, offer, etrace=etrace)
 
         if settings.TOOLS_ENABLED and body.get("tools"):
-            response = await _run_with_tools(body, ollama, endpoint, route=route, etrace=etrace)
-            return _finalize_trace(response, ctx, etrace)
+            return await _run_with_tools(body, ollama, endpoint, route=route, etrace=etrace)
 
         if hallucination_guard.should_guard(route):
-            response = await _forward_with_guard(body, ollama, endpoint, route=route, etrace=etrace)
-            return _finalize_trace(response, ctx, etrace)
+            return await _forward_with_guard(body, ollama, endpoint, route=route, etrace=etrace)
 
-        response = await transport.forward(body, ollama, endpoint, route=route)
-        return _finalize_trace(response, ctx, etrace)
+        return await transport.forward(body, ollama, endpoint, route=route)
 
 
 # ── Stage list (order matters) ────────────────────────────────────────────────
@@ -274,6 +366,7 @@ class InferenceStage:
 STAGES = [
     SafetyStage(),
     TitleDetectStage(),
+    ManualOverrideStage(),
     ClassifyStage(),
     ModelSwapStage(),
     ToolRouterStage(),
@@ -298,6 +391,19 @@ def _registry() -> Registry:
     if _registry_cache is None or _registry_cache[0] != str(path) or _registry_cache[1] != mtime:
         _registry_cache = (str(path), mtime, Registry.load(path))
     return _registry_cache[2]
+
+
+async def _code_writers(ollama) -> list[tuple[str, bool]]:
+    """Models to ask for a program, best first, as (name, can think): the coding ranking, or
+    the coding and maths models when models are pinned."""
+    catalog = get_catalog()
+    snapshot = await catalog.refresh(ollama)
+    names: list[str] = []
+    if settings.MODEL_SELECTION == "registry" and snapshot is not None:
+        names = select_model("coding", snapshot, _registry(), _selection_policy(),
+                             is_available=get_breaker().is_available).chain()
+    names = names or list(dict.fromkeys([settings.MODEL_CODING, settings.MODEL_MATH]))
+    return [(n, bool((info := catalog.info(n)) and info.thinking)) for n in names]
 
 
 def _selection_policy() -> SelectionPolicy:

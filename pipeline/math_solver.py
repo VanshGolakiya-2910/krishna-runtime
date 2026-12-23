@@ -114,6 +114,27 @@ def try_arithmetic(query: str) -> Optional[str]:
 
 _sympy_ok = False
 
+_BLOCKED_TOKENS = (
+    "__", "import", "exec", "eval", "open", "os.", "sys.",
+    "getattr", "setattr", "delattr", "globals", "locals",
+    "compile", "breakpoint", "classmethod", "staticmethod",
+)
+
+
+def _safe_sympify(expr_str: str, local_dict: dict | None = None):
+    """Sandboxed wrapper around sympy.parse_expr — rejects dangerous inputs."""
+    for token in _BLOCKED_TOKENS:
+        if token in expr_str:
+            raise ValueError(f"blocked token in expression: {token!r}")
+
+    from sympy.parsing.sympy_parser import parse_expr, standard_transformations, implicit_multiplication_application
+    transformations = standard_transformations + (implicit_multiplication_application,)
+    return parse_expr(
+        expr_str,
+        local_dict=local_dict or {},
+        transformations=transformations,
+    )
+
 
 def warmup() -> bool:
     """Try to import sympy. Returns True if available."""
@@ -161,15 +182,18 @@ def _try_sympy(query: str) -> Optional[str]:
 
     m = _SQRT_PAT.search(q)
     if m:
-        val = sympy.sympify(m.group(1))
-        return str(sympy.sqrt(val))
+        try:
+            val = _safe_sympify(m.group(1))
+            return str(sympy.sqrt(val))
+        except Exception:
+            return None
 
     m = _DIFF_PAT.search(q)
     if m:
         expr_str = m.group(1).strip().rstrip("?. ")
         try:
             x    = sympy.Symbol("x")
-            expr = sympy.sympify(expr_str, locals={"x": x})
+            expr = _safe_sympify(expr_str, {"x": x})
             res  = sympy.diff(expr, x)
             return f"d/dx({expr}) = {res}"
         except Exception:
@@ -180,7 +204,7 @@ def _try_sympy(query: str) -> Optional[str]:
         expr_str = m.group(1).strip().rstrip("?. ")
         try:
             x    = sympy.Symbol("x")
-            expr = sympy.sympify(expr_str, locals={"x": x})
+            expr = _safe_sympify(expr_str, {"x": x})
             res  = sympy.integrate(expr, x)
             return f"∫{expr} dx = {res} + C"
         except Exception:
@@ -195,10 +219,10 @@ def _try_sympy(query: str) -> Optional[str]:
             locs = {var_str: var}
             if "=" in eq_str:
                 lhs, rhs = eq_str.split("=", 1)
-                eq = sympy.Eq(sympy.sympify(lhs, locals=locs),
-                              sympy.sympify(rhs, locals=locs))
+                eq = sympy.Eq(_safe_sympify(lhs, locs),
+                              _safe_sympify(rhs, locs))
             else:
-                eq = sympy.sympify(eq_str, locals=locs)
+                eq = _safe_sympify(eq_str, locs)
             solutions = sympy.solve(eq, var)
             if not solutions:
                 return None

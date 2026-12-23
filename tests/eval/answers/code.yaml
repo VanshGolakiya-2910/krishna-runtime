@@ -1,0 +1,268 @@
+# Python functions with hidden tests. `solution` is a reference that must pass them.
+- id: code-second-largest
+  question: Write a Python function `second_largest` that takes a list of integers and returns the second largest
+    distinct value, or None if there isn't one.
+  function: second_largest
+  solution: |-
+    def second_largest(xs):
+        s = sorted(set(xs))
+        return s[-2] if len(s) > 1 else None
+  tests:
+  - second_largest([1,5,3])==3
+  - second_largest([5,5,4])==4
+  - second_largest([7,7]) is None
+  - second_largest([]) is None
+- id: code-palindrome
+  question: Write a Python function `is_palindrome` that takes a string and returns True if it is a palindrome,
+    ignoring case, spaces and punctuation.
+  function: is_palindrome
+  solution: |-
+    def is_palindrome(s):
+        t=[c.lower() for c in s if c.isalnum()]
+        return t==t[::-1]
+  tests:
+  - 'is_palindrome(''A man, a plan, a canal: Panama'')'
+  - not is_palindrome('hello')
+  - is_palindrome('')
+- id: code-flatten
+  question: Write a Python function `flatten` that takes a list nested to any depth and returns a flat list.
+  function: flatten
+  solution: |-
+    def flatten(x):
+        o=[]
+        for i in x:
+            o += flatten(i) if isinstance(i,list) else [i]
+        return o
+  tests:
+  - flatten([1,[2,[3,[4]]],5])==[1,2,3,4,5]
+  - flatten([])==[]
+  - flatten([[],['ab']])==['ab']
+- id: code-roman
+  question: Write a Python function `to_roman` that converts an integer from 1 to 3999 to a Roman numeral string.
+  function: to_roman
+  solution: |-
+    def to_roman(n):
+        o=''
+        for v,s in [(1000,'M'),(900,'CM'),(500,'D'),(400,'CD'),(100,'C'),(90,'XC'),(50,'L'),(40,'XL'),(10,'X'),(9,'IX'),(5,'V'),(4,'IV'),(1,'I')]:
+            o+=s*(n//v); n%=v
+        return o
+  tests:
+  - to_roman(1994)=='MCMXCIV'
+  - to_roman(4)=='IV'
+  - to_roman(3999)=='MMMCMXCIX'
+- id: code-merge-intervals
+  question: Write a Python function `merge_intervals` that takes a list of [start, end] lists and returns the overlapping
+    ones merged, sorted by start. Intervals that touch, like [1,2] and [2,3], are merged.
+  function: merge_intervals
+  solution: |-
+    def merge_intervals(x):
+        o=[]
+        for a,b in sorted(x):
+            if o and a<=o[-1][1]: o[-1][1]=max(o[-1][1],b)
+            else: o.append([a,b])
+        return o
+  tests:
+  - '[list(i) for i in merge_intervals([[1,3],[2,6],[8,10]])]==[[1,6],[8,10]]'
+  - '[list(i) for i in merge_intervals([[5,6],[1,2],[2,3]])]==[[1,3],[5,6]]'
+  - merge_intervals([])==[]
+  - '[list(i) for i in merge_intervals([[1,10],[2,3]])]==[[1,10]]'
+- id: code-word-count
+  question: Write a Python function `word_counts` that takes a text string and returns a dictionary of lowercase
+    words to their counts, where words are separated by whitespace and leading or trailing punctuation is removed.
+  function: word_counts
+  solution: |-
+    import string
+    def word_counts(t):
+        d={}
+        for w in t.lower().split():
+            w=w.strip(string.punctuation)
+            if w: d[w]=d.get(w,0)+1
+        return d
+  tests:
+  - dict(word_counts('The cat, the dog.'))=={'the':2,'cat':1,'dog':1}
+  - dict(word_counts(''))=={}
+- id: code-valid-brackets
+  question: Write a Python function `is_balanced` that takes a string and returns True if all (), [] and {} brackets
+    in it are balanced; other characters are ignored.
+  function: is_balanced
+  solution: |-
+    def is_balanced(s):
+        k=[];p={')':'(',']':'[','}':'{'}
+        for c in s:
+            if c in '([{': k.append(c)
+            elif c in p:
+                if not k or k.pop()!=p[c]: return False
+        return not k
+  tests:
+  - is_balanced('a(b[c]{d})')
+  - not is_balanced('(]')
+  - not is_balanced('((')
+  - not is_balanced(')')
+  - is_balanced('')
+- id: code-primes
+  question: Write a Python function `primes_up_to` that takes an integer n and returns a list of all primes less
+    than or equal to n.
+  function: primes_up_to
+  solution: |-
+    def primes_up_to(n):
+        return [p for p in range(2,n+1) if all(p%i for i in range(2,int(p**.5)+1))]
+  tests:
+  - primes_up_to(20)==[2,3,5,7,11,13,17,19]
+  - primes_up_to(1)==[]
+  - primes_up_to(2)==[2]
+- id: code-rotate
+  question: Write a Python function `rotate_right` that takes a list and an integer k and returns a new list rotated
+    k steps to the right; k may be larger than the list.
+  function: rotate_right
+  solution: |-
+    def rotate_right(x,k):
+        if not x: return []
+        k%=len(x)
+        return x[-k:]+x[:-k] if k else list(x)
+  tests:
+  - rotate_right([1,2,3,4],1)==[4,1,2,3]
+  - rotate_right([1,2,3],4)==[3,1,2]
+  - rotate_right([],3)==[]
+  - rotate_right([1,2],0)==[1,2]
+- id: code-rle
+  question: Write a Python function `rle_encode` that takes a string and returns its run-length encoding, such as
+    'aaabcc' to 'a3b1c2'.
+  function: rle_encode
+  solution: |-
+    from itertools import groupby
+    def rle_encode(s):
+        return ''.join(f'{c}{len(list(g))}' for c,g in groupby(s))
+  tests:
+  - rle_encode('aaabcc')=='a3b1c2'
+  - rle_encode('')==''
+  - rle_encode('z')=='z1'
+- id: code-anagram-groups
+  question: Write a Python function `group_anagrams` that takes a list of words and returns a list of groups (lists)
+    of words that are anagrams of each other.
+  function: group_anagrams
+  solution: |-
+    def group_anagrams(w):
+        d={}
+        for x in w: d.setdefault(''.join(sorted(x)),[]).append(x)
+        return list(d.values())
+  tests:
+  - sorted(sorted(g) for g in group_anagrams(['eat','tea','tan','ate','nat','bat']))==[['ate','eat','tea'],['bat'],['nat','tan']]
+  - list(group_anagrams([]))==[]
+- id: code-binary-search
+  question: Write a Python function `find_first` that takes a sorted list and a target and returns the index of
+    the first occurrence of the target, or -1 if it is missing.
+  function: find_first
+  solution: |-
+    from bisect import bisect_left
+    def find_first(x,t):
+        i=bisect_left(x,t)
+        return i if i<len(x) and x[i]==t else -1
+  tests:
+  - find_first([1,2,2,2,3],2)==1
+  - find_first([1,3],2)==-1
+  - find_first([],1)==-1
+  - find_first([5,5],5)==0
+- id: code-days-between
+  question: Write a Python function `days_between` that takes two date strings in YYYY-MM-DD format and returns
+    the absolute number of days between them.
+  function: days_between
+  solution: |-
+    from datetime import date
+    def days_between(a,b):
+        return abs((date.fromisoformat(a)-date.fromisoformat(b)).days)
+  tests:
+  - days_between('2024-02-28','2024-03-01')==2
+  - days_between('2025-01-10','2025-01-01')==9
+  - days_between('2025-01-01','2025-01-01')==0
+- id: code-matrix-transpose
+  question: Write a Python function `transpose` that takes a matrix as a list of lists and returns its transpose
+    as a list of lists.
+  function: transpose
+  solution: |-
+    def transpose(m):
+        return [list(r) for r in zip(*m)]
+  tests:
+  - transpose([[1,2,3],[4,5,6]])==[[1,4],[2,5],[3,6]]
+  - transpose([[1]])==[[1]]
+  - transpose([])==[]
+- id: code-dedupe
+  question: Write a Python function `dedupe` that takes a list and returns a new list without duplicates, keeping
+    the first occurrence and the original order.
+  function: dedupe
+  solution: |-
+    def dedupe(x):
+        o=[]
+        for i in x:
+            if i not in o: o.append(i)
+        return o
+  tests:
+  - dedupe([3,1,3,2,1])==[3,1,2]
+  - dedupe([])==[]
+  - dedupe(['b','a','b'])==['b','a']
+- id: code-parse-query
+  question: Write a Python function `parse_query` that takes a URL query string such as 'a=1&b=2&a=3' and returns
+    a dictionary mapping each key to a list of its string values.
+  function: parse_query
+  solution: |-
+    def parse_query(q):
+        d={}
+        for p in q.split('&'):
+            if p:
+                k,_,v=p.partition('=')
+                d.setdefault(k,[]).append(v)
+        return d
+  tests:
+  - dict(parse_query('a=1&b=2&a=3'))=={'a':['1','3'],'b':['2']}
+  - dict(parse_query(''))=={}
+- id: code-chunk
+  question: Write a Python function `chunk` that takes a list and a size n and returns the list split into lists
+    of at most n items.
+  function: chunk
+  solution: |-
+    def chunk(x,n):
+        return [x[i:i+n] for i in range(0,len(x),n)]
+  tests:
+  - '[list(c) for c in chunk([1,2,3,4,5],2)]==[[1,2],[3,4],[5]]'
+  - list(chunk([],3))==[]
+  - '[list(c) for c in chunk([1],5)]==[[1]]'
+- id: code-lcp
+  question: Write a Python function `longest_common_prefix` that takes a list of strings and returns their longest
+    common prefix, or an empty string if there is none.
+  function: longest_common_prefix
+  solution: |-
+    import os
+    def longest_common_prefix(x):
+        return os.path.commonprefix(x) if x else ''
+  tests:
+  - longest_common_prefix(['flower','flow','flight'])=='fl'
+  - longest_common_prefix(['dog','car'])==''
+  - longest_common_prefix([])==''
+  - longest_common_prefix(['a'])=='a'
+- id: code-top-k
+  question: Write a Python function `top_k` that takes a list and an integer k and returns the k most frequent elements,
+    most frequent first; ties are broken by the smaller element first.
+  function: top_k
+  solution: |-
+    def top_k(x,k):
+        return sorted(set(x),key=lambda i:(-x.count(i),i))[:k]
+  tests:
+  - list(top_k([1,1,1,2,2,3],2))==[1,2]
+  - list(top_k([3,2,1],2))==[1,2]
+  - list(top_k([],1))==[]
+- id: code-caesar
+  question: Write a Python function `caesar` that takes a string and an integer shift and returns the Caesar cipher
+    of the string; case is kept, non-letters are unchanged, and the shift may be negative or over 26.
+  function: caesar
+  solution: |-
+    def caesar(s,k):
+        o=''
+        for c in s:
+            if c.isascii() and c.isalpha():
+                b=65 if c.isupper() else 97
+                c=chr((ord(c)-b+k)%26+b)
+            o+=c
+        return o
+  tests:
+  - caesar('abc XYZ!',3)=='def ABC!'
+  - caesar('def',-3)=='abc'
+  - caesar('a',27)=='b'

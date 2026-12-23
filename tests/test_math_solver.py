@@ -180,6 +180,20 @@ async def test_try_solve_chat_non_stream(monkeypatch):
     assert payload["model"] == "math-model"
 
 
+@pytest.mark.parametrize("malicious_input", [
+    "__import__('os').system('whoami')",
+    "exec('print(1)')",
+    "eval('1+1')",
+    "open('/etc/passwd')",
+    "os.system('ls')",
+    "sys.exit()",
+    "getattr(int, '__class__')",
+])
+def test_safe_sympify_blocks_rce_vectors(malicious_input):
+    with pytest.raises(ValueError, match="blocked token"):
+        math_solver._safe_sympify(malicious_input)
+
+
 @pytest.mark.asyncio
 async def test_try_solve_chat_stream(monkeypatch):
     monkeypatch.setattr(math_solver, "try_arithmetic", lambda query: "42")

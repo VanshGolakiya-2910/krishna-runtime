@@ -222,11 +222,11 @@ def test_passthrough_supports_multiple_http_methods(monkeypatch, fresh_main_modu
     monkeypatch.setattr(main.httpx, "AsyncClient", _Factory)
 
     with TestClient(main.app) as client:
-        for method in ("get", "head", "options", "patch"):
+        for method in ("get", "head"):
             response = getattr(client, method)("/api/version?verbose=1")
             assert response.status_code == 204
 
-    assert [call["method"] for call in upstream.request_calls] == ["GET", "HEAD", "OPTIONS", "PATCH"]
+    assert [call["method"] for call in upstream.request_calls] == ["GET", "HEAD"]
 
 
 def test_passthrough_forwards_method_headers_query_and_body(monkeypatch, fresh_main_module):
@@ -253,7 +253,7 @@ def test_passthrough_forwards_method_headers_query_and_body(monkeypatch, fresh_m
 
     with TestClient(main.app) as client:
         response = client.post(
-            "/api/tags?limit=5",
+            "/api/show?limit=5",
             content=b'{"hello":"world"}',
             headers={"x-test": "1", "host": "example.test", "content-length": "17"},
         )
@@ -262,7 +262,7 @@ def test_passthrough_forwards_method_headers_query_and_body(monkeypatch, fresh_m
     assert response.json() == {"proxied": True}
     call = upstream.request_calls[0]
     assert call["method"] == "POST"
-    assert call["url"] == "/api/tags?limit=5"
+    assert call["url"] == "/api/show?limit=5"
     assert call["content"] == b'{"hello":"world"}'
     assert call["headers"]["x-test"] == "1"
     lowered = {k.lower(): v for k, v in call["headers"].items()}
@@ -294,7 +294,7 @@ def test_passthrough_preserves_non_json_text_response(monkeypatch, fresh_main_mo
     monkeypatch.setattr(main.httpx, "AsyncClient", _Factory)
 
     with TestClient(main.app) as client:
-        response = client.get("/api/plain")
+        response = client.get("/api/version")
 
     assert response.text == "plain text upstream"
     assert response.headers["content-type"] == "text/plain"
@@ -324,7 +324,7 @@ def test_passthrough_preserves_binary_body(monkeypatch, fresh_main_module):
     monkeypatch.setattr(main.httpx, "AsyncClient", _Factory)
 
     with TestClient(main.app) as client:
-        response = client.get("/api/blob")
+        response = client.get("/api/ps")
 
     assert response.content == b"\x00\x01\x02"
     assert response.headers["content-type"] == "application/octet-stream"

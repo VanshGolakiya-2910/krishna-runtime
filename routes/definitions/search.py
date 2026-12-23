@@ -70,7 +70,7 @@ SEARCH = RouteDefinition(
     tools=(WEB_SEARCH_TOOL,),
     tools_medium_allowed=True,
 
-    timeout_seconds=20.0,
+    timeout_seconds=60.0,
     fallback_model="llama3.2:3b",
 
     hallucination_guard=False,

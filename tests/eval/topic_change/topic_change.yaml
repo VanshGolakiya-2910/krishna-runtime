@@ -1,0 +1,892 @@
+# Topic-change test set (2026-12-23): after a real-looking exchange, does the router follow the new topic
+# (switch) and still use the history when it must (follow)? Report-only: never train or tune on it.
+# devtools/train_data.py keeps training examples that resemble these out of the training set.
+- id: probe-topic-fastapi-follow-1
+  query: the field name was wrong, now it's a 413
+  route: CODING
+  history:
+  - role: user
+    content: my fastapi upload endpoint returns 422
+  - role: assistant
+    content: "A 422 means the request didn't match what the endpoint expects:\n\n```python\n@app.post('/upload')\nasync def\
+      \ upload(file: UploadFile = File(...)):\n    data = await file.read()\n    return {'size': len(data)}\n```\n\nCheck\
+      \ that the form field is called `file` and that you send multipart form data."
+- id: probe-topic-fastapi-follow-2
+  query: limit it to pdf files only
+  route: CODING
+  history:
+  - role: user
+    content: my fastapi upload endpoint returns 422
+  - role: assistant
+    content: "A 422 means the request didn't match what the endpoint expects:\n\n```python\n@app.post('/upload')\nasync def\
+      \ upload(file: UploadFile = File(...)):\n    data = await file.read()\n    return {'size': len(data)}\n```\n\nCheck\
+      \ that the form field is called `file` and that you send multipart form data."
+- id: probe-topic-fastapi-switch-3
+  query: how's the weather in hyderabad
+  route: WEATHER
+  history:
+  - role: user
+    content: my fastapi upload endpoint returns 422
+  - role: assistant
+    content: "A 422 means the request didn't match what the endpoint expects:\n\n```python\n@app.post('/upload')\nasync def\
+      \ upload(file: UploadFile = File(...)):\n    data = await file.read()\n    return {'size': len(data)}\n```\n\nCheck\
+      \ that the form field is called `file` and that you send multipart form data."
+- id: probe-topic-fastapi-switch-4
+  query: will it be sunny in nainital on sunday
+  route: WEATHER
+  history:
+  - role: user
+    content: my fastapi upload endpoint returns 422
+  - role: assistant
+    content: "A 422 means the request didn't match what the endpoint expects:\n\n```python\n@app.post('/upload')\nasync def\
+      \ upload(file: UploadFile = File(...)):\n    data = await file.read()\n    return {'size': len(data)}\n```\n\nCheck\
+      \ that the form field is called `file` and that you send multipart form data."
+- id: probe-topic-fastapi-switch-5
+  query: who won the kabaddi final yesterday
+  route: SEARCH
+  history:
+  - role: user
+    content: my fastapi upload endpoint returns 422
+  - role: assistant
+    content: "A 422 means the request didn't match what the endpoint expects:\n\n```python\n@app.post('/upload')\nasync def\
+      \ upload(file: UploadFile = File(...)):\n    data = await file.read()\n    return {'size': len(data)}\n```\n\nCheck\
+      \ that the form field is called `file` and that you send multipart form data."
+- id: probe-topic-fastapi-switch-6
+  query: tell me about the konark sun temple
+  route: GENERAL
+  history:
+  - role: user
+    content: my fastapi upload endpoint returns 422
+  - role: assistant
+    content: "A 422 means the request didn't match what the endpoint expects:\n\n```python\n@app.post('/upload')\nasync def\
+      \ upload(file: UploadFile = File(...)):\n    data = await file.read()\n    return {'size': len(data)}\n```\n\nCheck\
+      \ that the form field is called `file` and that you send multipart form data."
+- id: probe-topic-fastapi-switch-7
+  query: write a poem about an old bicycle
+  route: CREATIVE
+  history:
+  - role: user
+    content: my fastapi upload endpoint returns 422
+  - role: assistant
+    content: "A 422 means the request didn't match what the endpoint expects:\n\n```python\n@app.post('/upload')\nasync def\
+      \ upload(file: UploadFile = File(...)):\n    data = await file.read()\n    return {'size': len(data)}\n```\n\nCheck\
+      \ that the form field is called `file` and that you send multipart form data."
+- id: probe-topic-fastapi-switch-8
+  query: how many litres in 14 gallons
+  route: MATH
+  history:
+  - role: user
+    content: my fastapi upload endpoint returns 422
+  - role: assistant
+    content: "A 422 means the request didn't match what the endpoint expects:\n\n```python\n@app.post('/upload')\nasync def\
+      \ upload(file: UploadFile = File(...)):\n    data = await file.read()\n    return {'size': len(data)}\n```\n\nCheck\
+      \ that the form field is called `file` and that you send multipart form data."
+- id: probe-topic-fastapi-switch-9
+  query: should i adopt a cat or a dog given i travel twice a month, weigh it up
+  route: REASONING
+  history:
+  - role: user
+    content: my fastapi upload endpoint returns 422
+  - role: assistant
+    content: "A 422 means the request didn't match what the endpoint expects:\n\n```python\n@app.post('/upload')\nasync def\
+      \ upload(file: UploadFile = File(...)):\n    data = await file.read()\n    return {'size': len(data)}\n```\n\nCheck\
+      \ that the form field is called `file` and that you send multipart form data."
+- id: probe-topic-fastapi-switch-10
+  query: how do i keep coriander fresh
+  route: GENERAL
+  history:
+  - role: user
+    content: my fastapi upload endpoint returns 422
+  - role: assistant
+    content: "A 422 means the request didn't match what the endpoint expects:\n\n```python\n@app.post('/upload')\nasync def\
+      \ upload(file: UploadFile = File(...)):\n    data = await file.read()\n    return {'size': len(data)}\n```\n\nCheck\
+      \ that the form field is called `file` and that you send multipart form data."
+- id: probe-topic-sorting-follow-1
+  query: sort in descending order instead
+  route: CODING
+  history:
+  - role: user
+    content: write a merge sort in python
+  - role: assistant
+    content: "```python\ndef merge_sort(a):\n    if len(a) < 2:\n        return a\n    mid = len(a) // 2\n    left, right\
+      \ = merge_sort(a[:mid]), merge_sort(a[mid:])\n    out = []\n    while left and right:\n        out.append(left.pop(0)\
+      \ if left[0] <= right[0] else right.pop(0))\n    return out + left + right\n```\n\nIt splits the list in half until\
+      \ each part has one item."
+- id: probe-topic-sorting-follow-2
+  query: what's the time complexity of that
+  route: CODING
+  history:
+  - role: user
+    content: write a merge sort in python
+  - role: assistant
+    content: "```python\ndef merge_sort(a):\n    if len(a) < 2:\n        return a\n    mid = len(a) // 2\n    left, right\
+      \ = merge_sort(a[:mid]), merge_sort(a[mid:])\n    out = []\n    while left and right:\n        out.append(left.pop(0)\
+      \ if left[0] <= right[0] else right.pop(0))\n    return out + left + right\n```\n\nIt splits the list in half until\
+      \ each part has one item."
+- id: probe-topic-sorting-switch-3
+  query: temperature in shillong right now
+  route: WEATHER
+  history:
+  - role: user
+    content: write a merge sort in python
+  - role: assistant
+    content: "```python\ndef merge_sort(a):\n    if len(a) < 2:\n        return a\n    mid = len(a) // 2\n    left, right\
+      \ = merge_sort(a[:mid]), merge_sort(a[mid:])\n    out = []\n    while left and right:\n        out.append(left.pop(0)\
+      \ if left[0] <= right[0] else right.pop(0))\n    return out + left + right\n```\n\nIt splits the list in half until\
+      \ each part has one item."
+- id: probe-topic-sorting-switch-4
+  query: copper price per kg today
+  route: SEARCH
+  history:
+  - role: user
+    content: write a merge sort in python
+  - role: assistant
+    content: "```python\ndef merge_sort(a):\n    if len(a) < 2:\n        return a\n    mid = len(a) // 2\n    left, right\
+      \ = merge_sort(a[:mid]), merge_sort(a[mid:])\n    out = []\n    while left and right:\n        out.append(left.pop(0)\
+      \ if left[0] <= right[0] else right.pop(0))\n    return out + left + right\n```\n\nIt splits the list in half until\
+      \ each part has one item."
+- id: probe-topic-sorting-switch-5
+  query: write a eulogy for my dead houseplant
+  route: CREATIVE
+  history:
+  - role: user
+    content: write a merge sort in python
+  - role: assistant
+    content: "```python\ndef merge_sort(a):\n    if len(a) < 2:\n        return a\n    mid = len(a) // 2\n    left, right\
+      \ = merge_sort(a[:mid]), merge_sort(a[mid:])\n    out = []\n    while left and right:\n        out.append(left.pop(0)\
+      \ if left[0] <= right[0] else right.pop(0))\n    return out + left + right\n```\n\nIt splits the list in half until\
+      \ each part has one item."
+- id: probe-topic-sorting-switch-6
+  query: what does the liver do
+  route: GENERAL
+  history:
+  - role: user
+    content: write a merge sort in python
+  - role: assistant
+    content: "```python\ndef merge_sort(a):\n    if len(a) < 2:\n        return a\n    mid = len(a) // 2\n    left, right\
+      \ = merge_sort(a[:mid]), merge_sort(a[mid:])\n    out = []\n    while left and right:\n        out.append(left.pop(0)\
+      \ if left[0] <= right[0] else right.pop(0))\n    return out + left + right\n```\n\nIt splits the list in half until\
+      \ each part has one item."
+- id: probe-topic-sorting-switch-7
+  query: sum of all odd numbers below 200
+  route: MATH
+  history:
+  - role: user
+    content: write a merge sort in python
+  - role: assistant
+    content: "```python\ndef merge_sort(a):\n    if len(a) < 2:\n        return a\n    mid = len(a) // 2\n    left, right\
+      \ = merge_sort(a[:mid]), merge_sort(a[mid:])\n    out = []\n    while left and right:\n        out.append(left.pop(0)\
+      \ if left[0] <= right[0] else right.pop(0))\n    return out + left + right\n```\n\nIt splits the list in half until\
+      \ each part has one item."
+- id: probe-topic-sorting-switch-8
+  query: how is the air quality in kanpur today
+  route: WEATHER
+  history:
+  - role: user
+    content: write a merge sort in python
+  - role: assistant
+    content: "```python\ndef merge_sort(a):\n    if len(a) < 2:\n        return a\n    mid = len(a) // 2\n    left, right\
+      \ = merge_sort(a[:mid]), merge_sort(a[mid:])\n    out = []\n    while left and right:\n        out.append(left.pop(0)\
+      \ if left[0] <= right[0] else right.pop(0))\n    return out + left + right\n```\n\nIt splits the list in half until\
+      \ each part has one item."
+- id: probe-topic-eigen-follow-1
+  query: and the eigenvectors
+  route: MATH
+  history:
+  - role: user
+    content: find the eigenvalues of [[2,1],[1,2]]
+  - role: assistant
+    content: 'Solve det(A − λI) = 0:
+
+
+      (2 − λ)² − 1 = 0, so 2 − λ = ±1
+
+
+      The eigenvalues are **λ = 1** and **λ = 3**.'
+- id: probe-topic-eigen-follow-2
+  query: try it with [[4,1],[2,3]]
+  route: MATH
+  history:
+  - role: user
+    content: find the eigenvalues of [[2,1],[1,2]]
+  - role: assistant
+    content: 'Solve det(A − λI) = 0:
+
+
+      (2 − λ)² − 1 = 0, so 2 − λ = ±1
+
+
+      The eigenvalues are **λ = 1** and **λ = 3**.'
+- id: probe-topic-eigen-switch-3
+  query: write a script that resizes images to 512 pixels
+  route: CODING
+  history:
+  - role: user
+    content: find the eigenvalues of [[2,1],[1,2]]
+  - role: assistant
+    content: 'Solve det(A − λI) = 0:
+
+
+      (2 − λ)² − 1 = 0, so 2 − λ = ±1
+
+
+      The eigenvalues are **λ = 1** and **λ = 3**.'
+- id: probe-topic-eigen-switch-4
+  query: is it foggy in agra this morning
+  route: WEATHER
+  history:
+  - role: user
+    content: find the eigenvalues of [[2,1],[1,2]]
+  - role: assistant
+    content: 'Solve det(A − λI) = 0:
+
+
+      (2 − λ)² − 1 = 0, so 2 − λ = ±1
+
+
+      The eigenvalues are **λ = 1** and **λ = 3**.'
+- id: probe-topic-eigen-switch-5
+  query: any new mission from isro this month
+  route: SEARCH
+  history:
+  - role: user
+    content: find the eigenvalues of [[2,1],[1,2]]
+  - role: assistant
+    content: 'Solve det(A − λI) = 0:
+
+
+      (2 − λ)² − 1 = 0, so 2 − λ = ±1
+
+
+      The eigenvalues are **λ = 1** and **λ = 3**.'
+- id: probe-topic-eigen-switch-6
+  query: write a story about a clock that runs backwards
+  route: CREATIVE
+  history:
+  - role: user
+    content: find the eigenvalues of [[2,1],[1,2]]
+  - role: assistant
+    content: 'Solve det(A − λI) = 0:
+
+
+      (2 − λ)² − 1 = 0, so 2 − λ = ±1
+
+
+      The eigenvalues are **λ = 1** and **λ = 3**.'
+- id: probe-topic-eigen-switch-7
+  query: how do bees make honey
+  route: GENERAL
+  history:
+  - role: user
+    content: find the eigenvalues of [[2,1],[1,2]]
+  - role: assistant
+    content: 'Solve det(A − λI) = 0:
+
+
+      (2 − λ)² − 1 = 0, so 2 − λ = ±1
+
+
+      The eigenvalues are **λ = 1** and **λ = 3**.'
+- id: probe-topic-poem-follow-1
+  query: add two more stanzas
+  route: CREATIVE
+  history:
+  - role: user
+    content: write a poem about a railway station at night
+  - role: assistant
+    content: '**Platform Four**
+
+
+      The tea stall hums, the last bench sleeps,
+
+      A porter counts the hours he keeps,
+
+      The rails run silver into black,
+
+      And carry no one''s letters back.'
+- id: probe-topic-poem-follow-2
+  query: less gloomy please
+  route: CREATIVE
+  history:
+  - role: user
+    content: write a poem about a railway station at night
+  - role: assistant
+    content: '**Platform Four**
+
+
+      The tea stall hums, the last bench sleeps,
+
+      A porter counts the hours he keeps,
+
+      The rails run silver into black,
+
+      And carry no one''s letters back.'
+- id: probe-topic-poem-switch-3
+  query: make a tetris clone in javascript
+  route: CODING
+  history:
+  - role: user
+    content: write a poem about a railway station at night
+  - role: assistant
+    content: '**Platform Four**
+
+
+      The tea stall hums, the last bench sleeps,
+
+      A porter counts the hours he keeps,
+
+      The rails run silver into black,
+
+      And carry no one''s letters back.'
+- id: probe-topic-poem-switch-4
+  query: how do i list open ports on linux
+  route: CODING
+  history:
+  - role: user
+    content: write a poem about a railway station at night
+  - role: assistant
+    content: '**Platform Four**
+
+
+      The tea stall hums, the last bench sleeps,
+
+      A porter counts the hours he keeps,
+
+      The rails run silver into black,
+
+      And carry no one''s letters back.'
+- id: probe-topic-poem-switch-5
+  query: rain chances in mangalore tomorrow
+  route: WEATHER
+  history:
+  - role: user
+    content: write a poem about a railway station at night
+  - role: assistant
+    content: '**Platform Four**
+
+
+      The tea stall hums, the last bench sleeps,
+
+      A porter counts the hours he keeps,
+
+      The rails run silver into black,
+
+      And carry no one''s letters back.'
+- id: probe-topic-poem-switch-6
+  query: next train from vadodara to pune today
+  route: SEARCH
+  history:
+  - role: user
+    content: write a poem about a railway station at night
+  - role: assistant
+    content: '**Platform Four**
+
+
+      The tea stall hums, the last bench sleeps,
+
+      A porter counts the hours he keeps,
+
+      The rails run silver into black,
+
+      And carry no one''s letters back.'
+- id: probe-topic-poem-switch-7
+  query: how many seconds are in 3 days
+  route: MATH
+  history:
+  - role: user
+    content: write a poem about a railway station at night
+  - role: assistant
+    content: '**Platform Four**
+
+
+      The tea stall hums, the last bench sleeps,
+
+      A porter counts the hours he keeps,
+
+      The rails run silver into black,
+
+      And carry no one''s letters back.'
+- id: probe-topic-poem-switch-8
+  query: who built the first railway in india
+  route: GENERAL
+  history:
+  - role: user
+    content: write a poem about a railway station at night
+  - role: assistant
+    content: '**Platform Four**
+
+
+      The tea stall hums, the last bench sleeps,
+
+      A porter counts the hours he keeps,
+
+      The rails run silver into black,
+
+      And carry no one''s letters back.'
+- id: probe-topic-weather-follow-1
+  query: and gangtok
+  route: WEATHER
+  history:
+  - role: user
+    content: how's the weather in darjeeling
+  - role: assistant
+    content: The current weather in Darjeeling is misty with a temperature of 9°C (feels like 7°C) and a relative humidity
+      of 88%. There is light rain and a gentle breeze of 6 km/h.
+- id: probe-topic-weather-follow-2
+  query: does it clear up by evening
+  route: WEATHER
+  history:
+  - role: user
+    content: how's the weather in darjeeling
+  - role: assistant
+    content: The current weather in Darjeeling is misty with a temperature of 9°C (feels like 7°C) and a relative humidity
+      of 88%. There is light rain and a gentle breeze of 6 km/h.
+- id: probe-topic-weather-switch-3
+  query: write code for a digital dice roller
+  route: CODING
+  history:
+  - role: user
+    content: how's the weather in darjeeling
+  - role: assistant
+    content: The current weather in Darjeeling is misty with a temperature of 9°C (feels like 7°C) and a relative humidity
+      of 88%. There is light rain and a gentle breeze of 6 km/h.
+- id: probe-topic-weather-switch-4
+  query: create a program that checks spelling
+  route: CODING
+  history:
+  - role: user
+    content: how's the weather in darjeeling
+  - role: assistant
+    content: The current weather in Darjeeling is misty with a temperature of 9°C (feels like 7°C) and a relative humidity
+      of 88%. There is light rain and a gentle breeze of 6 km/h.
+- id: probe-topic-weather-switch-5
+  query: which team tops the football league table
+  route: SEARCH
+  history:
+  - role: user
+    content: how's the weather in darjeeling
+  - role: assistant
+    content: The current weather in Darjeeling is misty with a temperature of 9°C (feels like 7°C) and a relative humidity
+      of 88%. There is light rain and a gentle breeze of 6 km/h.
+- id: probe-topic-weather-switch-6
+  query: how is darjeeling tea made
+  route: GENERAL
+  history:
+  - role: user
+    content: how's the weather in darjeeling
+  - role: assistant
+    content: The current weather in Darjeeling is misty with a temperature of 9°C (feels like 7°C) and a relative humidity
+      of 88%. There is light rain and a gentle breeze of 6 km/h.
+- id: probe-topic-weather-switch-7
+  query: write a limerick about a wet umbrella
+  route: CREATIVE
+  history:
+  - role: user
+    content: how's the weather in darjeeling
+  - role: assistant
+    content: The current weather in Darjeeling is misty with a temperature of 9°C (feels like 7°C) and a relative humidity
+      of 88%. There is light rain and a gentle breeze of 6 km/h.
+- id: probe-topic-weather-switch-8
+  query: train or taxi to darjeeling with two kids and heavy bags, think it through
+  route: REASONING
+  history:
+  - role: user
+    content: how's the weather in darjeeling
+  - role: assistant
+    content: The current weather in Darjeeling is misty with a temperature of 9°C (feels like 7°C) and a relative humidity
+      of 88%. There is light rain and a gentle breeze of 6 km/h.
+- id: probe-topic-weather-switch-9
+  query: what is 9 celsius in kelvin
+  route: MATH
+  history:
+  - role: user
+    content: how's the weather in darjeeling
+  - role: assistant
+    content: The current weather in Darjeeling is misty with a temperature of 9°C (feels like 7°C) and a relative humidity
+      of 88%. There is light rain and a gentle breeze of 6 km/h.
+- id: probe-topic-news-follow-1
+  query: which makers were those
+  route: SEARCH
+  history:
+  - role: user
+    content: what's in the news about electric cars
+  - role: assistant
+    content: 'Here are recent updates [1][2]:
+
+
+      - Two makers announced cheaper models.
+
+      - A new charging network opened on major highways.
+
+      - Battery prices fell again this quarter.
+
+
+      **Sources**
+
+      [1] autocarindia.com
+
+      [2] reuters.com'
+- id: probe-topic-news-follow-2
+  query: any launch dates announced
+  route: SEARCH
+  history:
+  - role: user
+    content: what's in the news about electric cars
+  - role: assistant
+    content: 'Here are recent updates [1][2]:
+
+
+      - Two makers announced cheaper models.
+
+      - A new charging network opened on major highways.
+
+      - Battery prices fell again this quarter.
+
+
+      **Sources**
+
+      [1] autocarindia.com
+
+      [2] reuters.com'
+- id: probe-topic-news-switch-3
+  query: write a parking lot simulation in java
+  route: CODING
+  history:
+  - role: user
+    content: what's in the news about electric cars
+  - role: assistant
+    content: 'Here are recent updates [1][2]:
+
+
+      - Two makers announced cheaper models.
+
+      - A new charging network opened on major highways.
+
+      - Battery prices fell again this quarter.
+
+
+      **Sources**
+
+      [1] autocarindia.com
+
+      [2] reuters.com'
+- id: probe-topic-news-switch-4
+  query: weather in leh for the next two days
+  route: WEATHER
+  history:
+  - role: user
+    content: what's in the news about electric cars
+  - role: assistant
+    content: 'Here are recent updates [1][2]:
+
+
+      - Two makers announced cheaper models.
+
+      - A new charging network opened on major highways.
+
+      - Battery prices fell again this quarter.
+
+
+      **Sources**
+
+      [1] autocarindia.com
+
+      [2] reuters.com'
+- id: probe-topic-news-switch-5
+  query: how does a car battery work
+  route: GENERAL
+  history:
+  - role: user
+    content: what's in the news about electric cars
+  - role: assistant
+    content: 'Here are recent updates [1][2]:
+
+
+      - Two makers announced cheaper models.
+
+      - A new charging network opened on major highways.
+
+      - Battery prices fell again this quarter.
+
+
+      **Sources**
+
+      [1] autocarindia.com
+
+      [2] reuters.com'
+- id: probe-topic-news-switch-6
+  query: write an ad for a talking car
+  route: CREATIVE
+  history:
+  - role: user
+    content: what's in the news about electric cars
+  - role: assistant
+    content: 'Here are recent updates [1][2]:
+
+
+      - Two makers announced cheaper models.
+
+      - A new charging network opened on major highways.
+
+      - Battery prices fell again this quarter.
+
+
+      **Sources**
+
+      [1] autocarindia.com
+
+      [2] reuters.com'
+- id: probe-topic-news-switch-7
+  query: petrol or electric scooter for a 12 km commute, 3 year cost matters most, reason it out
+  route: REASONING
+  history:
+  - role: user
+    content: what's in the news about electric cars
+  - role: assistant
+    content: 'Here are recent updates [1][2]:
+
+
+      - Two makers announced cheaper models.
+
+      - A new charging network opened on major highways.
+
+      - Battery prices fell again this quarter.
+
+
+      **Sources**
+
+      [1] autocarindia.com
+
+      [2] reuters.com'
+- id: probe-topic-facts-follow-1
+  query: where was he born
+  route: GENERAL
+  history:
+  - role: user
+    content: who was aryabhata
+  - role: assistant
+    content: 'Aryabhata (476–550 CE) was an Indian mathematician and astronomer.
+
+
+      - Wrote the **Aryabhatiya** at the age of 23.
+
+      - Gave a close value of pi (3.1416).
+
+      - Explained that the Earth rotates on its axis.'
+- id: probe-topic-facts-follow-2
+  query: what else did he discover
+  route: GENERAL
+  history:
+  - role: user
+    content: who was aryabhata
+  - role: assistant
+    content: 'Aryabhata (476–550 CE) was an Indian mathematician and astronomer.
+
+
+      - Wrote the **Aryabhatiya** at the age of 23.
+
+      - Gave a close value of pi (3.1416).
+
+      - Explained that the Earth rotates on its axis.'
+- id: probe-topic-facts-switch-3
+  query: write a stopwatch app in react
+  route: CODING
+  history:
+  - role: user
+    content: who was aryabhata
+  - role: assistant
+    content: 'Aryabhata (476–550 CE) was an Indian mathematician and astronomer.
+
+
+      - Wrote the **Aryabhatiya** at the age of 23.
+
+      - Gave a close value of pi (3.1416).
+
+      - Explained that the Earth rotates on its axis.'
+- id: probe-topic-facts-switch-4
+  query: why does my css grid overflow on small screens
+  route: CODING
+  history:
+  - role: user
+    content: who was aryabhata
+  - role: assistant
+    content: 'Aryabhata (476–550 CE) was an Indian mathematician and astronomer.
+
+
+      - Wrote the **Aryabhatiya** at the age of 23.
+
+      - Gave a close value of pi (3.1416).
+
+      - Explained that the Earth rotates on its axis.'
+- id: probe-topic-facts-switch-5
+  query: is it going to pour in ratnagiri tonight
+  route: WEATHER
+  history:
+  - role: user
+    content: who was aryabhata
+  - role: assistant
+    content: 'Aryabhata (476–550 CE) was an Indian mathematician and astronomer.
+
+
+      - Wrote the **Aryabhatiya** at the age of 23.
+
+      - Gave a close value of pi (3.1416).
+
+      - Explained that the Earth rotates on its axis.'
+- id: probe-topic-facts-switch-6
+  query: euro to rupee today
+  route: SEARCH
+  history:
+  - role: user
+    content: who was aryabhata
+  - role: assistant
+    content: 'Aryabhata (476–550 CE) was an Indian mathematician and astronomer.
+
+
+      - Wrote the **Aryabhatiya** at the age of 23.
+
+      - Gave a close value of pi (3.1416).
+
+      - Explained that the Earth rotates on its axis.'
+- id: probe-topic-facts-switch-7
+  query: what is the cube root of 2197
+  route: MATH
+  history:
+  - role: user
+    content: who was aryabhata
+  - role: assistant
+    content: 'Aryabhata (476–550 CE) was an Indian mathematician and astronomer.
+
+
+      - Wrote the **Aryabhatiya** at the age of 23.
+
+      - Gave a close value of pi (3.1416).
+
+      - Explained that the Earth rotates on its axis.'
+- id: probe-topic-facts-switch-8
+  query: write a riddle about zero
+  route: CREATIVE
+  history:
+  - role: user
+    content: who was aryabhata
+  - role: assistant
+    content: 'Aryabhata (476–550 CE) was an Indian mathematician and astronomer.
+
+
+      - Wrote the **Aryabhatiya** at the age of 23.
+
+      - Gave a close value of pi (3.1416).
+
+      - Explained that the Earth rotates on its axis.'
+- id: probe-topic-decide-follow-1
+  query: i live in a small flat with thin walls, does that change it
+  route: REASONING
+  history:
+  - role: user
+    content: should i learn guitar or piano at 35, i have 30 minutes a day
+  - role: assistant
+    content: 'Both can work with 30 minutes a day:
+
+
+      - **Guitar:** cheap and easy to carry, but the first weeks hurt your fingers.
+
+      - **Piano:** notes are easy to find, but a decent keyboard costs more.
+
+
+      If you want to play songs with friends soon, choose guitar.'
+- id: probe-topic-decide-follow-2
+  query: what if i could do an hour
+  route: REASONING
+  history:
+  - role: user
+    content: should i learn guitar or piano at 35, i have 30 minutes a day
+  - role: assistant
+    content: 'Both can work with 30 minutes a day:
+
+
+      - **Guitar:** cheap and easy to carry, but the first weeks hurt your fingers.
+
+      - **Piano:** notes are easy to find, but a decent keyboard costs more.
+
+
+      If you want to play songs with friends soon, choose guitar.'
+- id: probe-topic-decide-switch-3
+  query: write a metronome in javascript
+  route: CODING
+  history:
+  - role: user
+    content: should i learn guitar or piano at 35, i have 30 minutes a day
+  - role: assistant
+    content: 'Both can work with 30 minutes a day:
+
+
+      - **Guitar:** cheap and easy to carry, but the first weeks hurt your fingers.
+
+      - **Piano:** notes are easy to find, but a decent keyboard costs more.
+
+
+      If you want to play songs with friends soon, choose guitar.'
+- id: probe-topic-decide-switch-4
+  query: guitar shops with a sale today
+  route: SEARCH
+  history:
+  - role: user
+    content: should i learn guitar or piano at 35, i have 30 minutes a day
+  - role: assistant
+    content: 'Both can work with 30 minutes a day:
+
+
+      - **Guitar:** cheap and easy to carry, but the first weeks hurt your fingers.
+
+      - **Piano:** notes are easy to find, but a decent keyboard costs more.
+
+
+      If you want to play songs with friends soon, choose guitar.'
+- id: probe-topic-decide-switch-5
+  query: is it humid in puri today
+  route: WEATHER
+  history:
+  - role: user
+    content: should i learn guitar or piano at 35, i have 30 minutes a day
+  - role: assistant
+    content: 'Both can work with 30 minutes a day:
+
+
+      - **Guitar:** cheap and easy to carry, but the first weeks hurt your fingers.
+
+      - **Piano:** notes are easy to find, but a decent keyboard costs more.
+
+
+      If you want to play songs with friends soon, choose guitar.'
+- id: probe-topic-decide-switch-6
+  query: write a verse about a broken guitar string
+  route: CREATIVE
+  history:
+  - role: user
+    content: should i learn guitar or piano at 35, i have 30 minutes a day
+  - role: assistant
+    content: 'Both can work with 30 minutes a day:
+
+
+      - **Guitar:** cheap and easy to carry, but the first weeks hurt your fingers.
+
+      - **Piano:** notes are easy to find, but a decent keyboard costs more.
+
+
+      If you want to play songs with friends soon, choose guitar.'
+- id: probe-topic-decide-switch-7
+  query: how many strings does a sitar have
+  route: GENERAL
+  history:
+  - role: user
+    content: should i learn guitar or piano at 35, i have 30 minutes a day
+  - role: assistant
+    content: 'Both can work with 30 minutes a day:
+
+
+      - **Guitar:** cheap and easy to carry, but the first weeks hurt your fingers.
+
+      - **Piano:** notes are easy to find, but a decent keyboard costs more.
+
+
+      If you want to play songs with friends soon, choose guitar.'

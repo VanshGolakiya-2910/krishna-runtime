@@ -44,6 +44,37 @@ def test_no_exact_copies_of_eval_material():
     assert len(copies) <= 3, copies          # the few that exist are dropped by the guard at load
 
 
+def test_no_duplicate_entries():
+    """The guard drops every copy of a repeated example, the first one included, so repeats lose data."""
+    dup = [i for i, n in Counter(e["id"] for e in td.load_raw()).items() if n > 1]
+    assert not dup, [e["query"] for e in td.load_raw() if e["id"] in dup]
+
+
+def test_same_message_never_has_two_labels_when_it_stands_alone():
+    labels: dict[str, set] = {}
+    for e in td.load_raw():
+        if not e["history"]:
+            labels.setdefault(normalize(e["query"]), set()).add((e["task"], e["live"]))
+    assert not {q: v for q, v in labels.items() if len(v) > 1}
+
+
+def test_after_coding_most_histories_do_not_predict_the_label():
+    """Runs A-C learned "after code comes code" (81 of 90 after-coding chats stayed on coding)."""
+    after = [e for e in td.load_raw() if e["history"] and "```" in e["history"][-1]["content"]]
+    assert len(after) >= 200
+    assert 0.2 <= sum(e["task"] == "CODING" for e in after) / len(after) <= 0.6
+
+
+def test_topic_change_set_is_valid_and_not_in_training():
+    items = td.load_topic_change()
+    assert len(items) >= 60 and len({p["id"] for p in items}) == len(items)
+    assert all(p["history"][-1]["role"] == "assistant" for p in items)
+    kinds = Counter("switch" if "-switch-" in p["id"] else "follow" for p in items)
+    assert kinds["switch"] >= 40 and kinds["follow"] >= 15
+    train = {normalize(e["query"]) for e in td.load_raw()}
+    assert not [p["query"] for p in items if "-switch-" in p["id"] and normalize(p["query"]) in train]
+
+
 def test_parse_rejects_bad_labels(tmp_path):
     f = tmp_path / "bad.yaml"
     f.write_text("task: CODING\nitems:\n  - {q: 'x', l: tomorrow}\n")

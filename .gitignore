@@ -15,4 +15,5 @@ dist/
 build/
 council
 CLAUDE.md
+Project-Docs
 tests/eval/labelling/

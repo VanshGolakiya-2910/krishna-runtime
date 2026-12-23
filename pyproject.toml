@@ -26,13 +26,31 @@ dev = [
     "pytest-asyncio>=0.24",
     "pytest-cov>=6.0",
     "pyyaml>=6.0",
-    "anthropic>=0.40.0",
     "scikit-learn>=1.9.1",
+]
+
+# Router fine-tuning (devtools/train_finetuned.py) — torch is training-only; serving uses
+# onnxruntime + tokenizers, which fastembed already brings. Not installed unless asked:
+#   uv sync --group train
+train = [
+    "torch>=2.5",
+    "transformers>=4.46",
+    "onnx>=1.17",          # torch.onnx.export needs it
+    "pyarrow>=17",         # reading public chat datasets (devtools/public_data.py)
 ]
 
 [tool.uv]
 # Application, not a library — don't build/install the project itself
 package = false
+
+# CPU-only torch wheels (the default PyPI build pulls ~2 GB of CUDA libraries)
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

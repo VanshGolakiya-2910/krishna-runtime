@@ -126,6 +126,20 @@ class Settings(BaseSettings):
     HALLUCINATION_GUARD_ENABLED: bool = False
     HALLUCINATION_BUFFER_CHARS:  int  = 800  # content chars to inspect before deciding
 
+    # Answer checking (phase 6, check/) — verifies finished answers and adds a one-line footer.
+    # cheap: arithmetic steps in MATH/REASONING answers.  full: also runs Python in CODING
+    # answers in the tool service's sandbox.
+    CHECK_ENABLED:      bool  = False
+    CHECK_LEVEL:        str   = "cheap"
+    CHECK_TIMEOUT_S:    float = 30.0
+    # Non-streaming requests only: regenerate when a check fails; sample MATH until two agree.
+    CHECK_MAX_RETRIES:  int   = 0
+    CHECK_VOTE_SAMPLES: int   = 0
+
+    # MATH questions the exact solver can't answer: a coding model writes a program, the tool
+    # service's sandbox runs it, and the answer comes from its output (needs TOOLS_V2_ENABLED).
+    CODE_SOLVE_ENABLED: bool = False
+
     # Observability
     TRACE_BUFFER_SIZE: int = 100
     # Dev dashboard at /api/krishna/dashboard. Also keeps full query text in traces
@@ -137,6 +151,10 @@ class Settings(BaseSettings):
     # P(SEARCH)+P(WEATHER) that flags a live need. Rule (dev split): the lowest threshold with
     # precision ≥ 0.9 — a missed search means a made-up answer, an extra one costs ~10 s.
     LIVE_THRESHOLD: float = 0.4
+    # Phase 5: fine-tuned two-head router (task × live, reads the previous turn). Replaces the
+    # learned router when its model loads; thresholds come from the model's meta.json.
+    FINETUNED_ROUTER_ENABLED: bool = False
+    FINETUNED_ROUTER_PATH: str = "models/router-ft"
     TRACE_LOG_PATH:    str  = ""          # NDJSON trace log; "" = off. Dev: logs/traces.ndjson
     LABEL_DIR:         str  = "tests/eval/labelling"
     LOG_LEVEL:         str = "INFO"

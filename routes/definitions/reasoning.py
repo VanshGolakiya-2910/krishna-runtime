@@ -98,7 +98,7 @@ REASONING = RouteDefinition(
     memory_mode="extended",
     think=True,
 
-    timeout_seconds=90.0,
+    timeout_seconds=180.0,
     fallback_model="MODEL_REASONING",
 
     tools=(),

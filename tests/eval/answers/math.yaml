@@ -1,0 +1,178 @@
+# Word problems with exact answers. `check` recomputes the answer (tests/test_answer_eval.py).
+- id: math-shop-discount
+  question: A jacket costs 2400 rupees. It is discounted by 15%, and then 12% tax is added to the discounted price.
+    What is the final price in rupees?
+  answer: 2284.8
+  check: 2400*85/100*112/100
+- id: math-train-meet
+  question: Two trains are 420 km apart and travel towards each other at 80 km/h and 60 km/h. After how many hours
+    do they meet?
+  answer: 3
+  check: 420/(80+60)
+- id: math-boxes-eggs
+  question: A farm packs eggs in boxes of 12. It collected 1,385 eggs. How many eggs are left over after filling
+    as many boxes as possible?
+  answer: 5
+  check: 1385%12
+- id: math-average-score
+  question: Asha scored 72, 85, 91 and 68 in four tests. What must she score in the fifth test to have an average
+    of 80?
+  answer: 84
+  check: 80*5-72-85-91-68
+- id: math-work-rate
+  question: Pipe A fills a tank in 6 hours and pipe B fills it in 4 hours. How many hours do they take together?
+  answer: 2.4
+  check: 1/(1/6+1/4)
+- id: math-compound-interest
+  question: 10,000 rupees is invested at 8% yearly interest, compounded yearly. How many rupees is it worth after
+    3 years? Round to 2 decimals.
+  answer: 12597.12
+  check: 10000*1.08**3
+- id: math-two-numbers
+  question: The sum of two numbers is 47 and their difference is 13. What is the larger number?
+  answer: 30
+  check: (47+13)/2
+- id: math-rect-area
+  question: A rectangle's length is 3 times its width and its perimeter is 64 cm. What is its area in square cm?
+  answer: 192
+  check: 8*24
+- id: math-books-pages
+  question: Ravi reads 28 pages on weekdays and 45 pages on each weekend day. How many pages does he read in 3 full
+    weeks?
+  answer: 690
+  check: 3*(5*28+2*45)
+- id: math-mix-solution
+  question: How many litres of water must be added to 12 litres of a 40% salt solution to make it a 30% solution?
+  answer: 4
+  check: 12*40/30-12
+- id: math-taxi-fare
+  question: A taxi charges 50 rupees for the first 2 km and 14 rupees for every km after that. What does a 17 km
+    ride cost in rupees?
+  answer: 260
+  check: 50+14*(17-2)
+- id: math-probability-balls
+  question: A bag has 5 red, 3 blue and 2 green balls. Two balls are drawn without replacement. What is the probability
+    that both are red? Give a decimal rounded to 3 places.
+  answer: 0.222
+  check: round(5/10*4/9,3)
+- id: math-percent-change
+  question: A shop's sales went from 3,200 units to 2,720 units. By what percentage did they fall?
+  answer: 15
+  check: (3200-2720)/3200*100
+- id: math-age-problem
+  question: A father is 4 times as old as his son. In 20 years he will be twice as old as his son. How old is the
+    son now?
+  answer: 10
+  check: 20/2
+- id: math-sum-odd
+  question: What is the sum of the first 25 odd numbers?
+  answer: 625
+  check: 25**2
+- id: math-handshakes
+  question: At a meeting, 14 people each shake hands with everyone else once. How many handshakes are there?
+  answer: 91
+  check: 14*13/2
+- id: math-arrangements
+  question: In how many different ways can the letters of the word LEVEL be arranged?
+  answer: 30
+  check: 120/4
+- id: math-speed-convert
+  question: A car travels at 90 km/h. How many metres does it cover in 14 seconds?
+  answer: 350
+  check: 90*1000/3600*14
+- id: math-bill-split
+  question: Five friends share a bill of 3,460 rupees. Two of them pay 500 rupees each and the other three split
+    the rest equally. How many rupees does each of the three pay?
+  answer: 820
+  check: (3460-1000)/3
+- id: math-clock-angle
+  question: What is the smaller angle, in degrees, between the hour and minute hands of a clock at 3:30?
+  answer: 75
+  check: abs(3*30+15-180)
+- id: math-population
+  question: A town has 48,000 people and grows by 5% every year. How many people will it have after 2 years?
+  answer: 52920
+  check: 48000*1.05**2
+- id: math-fuel
+  question: A car uses 6.5 litres of petrol per 100 km. Petrol costs 104 rupees per litre. What does the petrol
+    for a 350 km trip cost in rupees?
+  answer: 2366
+  check: 6.5*3.5*104
+- id: math-chickens-cows
+  question: A farm has chickens and cows, 30 animals in total, with 86 legs. How many cows are there?
+  answer: 13
+  check: (86-60)/2
+- id: math-cylinder
+  question: A cylinder has radius 7 cm and height 10 cm. What is its volume in cubic cm? Use pi = 22/7.
+  answer: 1540
+  check: 22/7*49*10
+- id: math-late-train
+  question: A train leaves at 22:45 and arrives at 06:20 the next day. How many minutes does the journey take?
+  answer: 455
+  check: (24*60+6*60+20)-(22*60+45)
+- id: math-median
+  question: What is the median of 14, 3, 27, 9, 21, 18, 6 and 11?
+  answer: 12.5
+  check: (11+14)/2
+- id: math-profit
+  question: A trader buys 40 pens for 600 rupees and sells them at 18 rupees each. What is the profit percentage?
+  answer: 20
+  check: (40*18-600)/600*100
+- id: math-gcd-tiles
+  question: A floor is 504 cm by 360 cm. What is the side, in cm, of the largest square tile that covers it exactly
+    without cutting?
+  answer: 72
+  check: __import__('math').gcd(504,360)
+- id: math-lcm-bells
+  question: Three bells ring every 12, 18 and 30 minutes. They ring together now. After how many minutes will they
+    next ring together?
+  answer: 180
+  check: __import__('math').lcm(12,18,30)
+- id: math-salary
+  question: Meera spends 35% of her salary on rent, 25% on food and saves the remaining 18,000 rupees. What is her
+    salary in rupees?
+  answer: 45000
+  check: 18000/0.4
+- id: math-staircase
+  question: A staircase has 1 brick in the first step, 2 in the second, and so on. How many bricks do 40 steps need?
+  answer: 820
+  check: 40*41/2
+- id: math-geometric
+  question: A ball is dropped from 80 m and each bounce reaches half the previous height. How high in metres does
+    it reach after the 4th bounce?
+  answer: 5
+  check: 80/2**4
+- id: math-workers-days
+  question: 8 workers finish a job in 15 days. How many days would 10 workers take at the same rate?
+  answer: 12
+  check: 8*15/10
+- id: math-ratio-share
+  question: 4,500 rupees is shared between A, B and C in the ratio 2:3:4. How many rupees does C get?
+  answer: 2000
+  check: 4500*4/9
+- id: math-remainder-power
+  question: What is the remainder when 7 to the power 5 is divided by 11?
+  answer: 10
+  check: 7**5%11
+- id: math-triangle-side
+  question: A right triangle has legs of 20 cm and 21 cm. How long is the hypotenuse in cm?
+  answer: 29
+  check: (20**2+21**2)**0.5
+- id: math-data-download
+  question: A 2.4 GB file downloads at 6 MB per second. Using 1 GB = 1000 MB, how many seconds does it take?
+  answer: 400
+  check: 2400/6
+- id: math-successive-discount
+  question: An item is discounted by 20% and then by a further 10%. What single percentage discount is this equal
+    to?
+  answer: 28
+  check: 100-80*0.9
+- id: math-consecutive
+  question: Three consecutive even numbers add up to 138. What is the largest of them?
+  answer: 48
+  check: 138/3+2
+- id: math-garden-fence
+  question: A square garden has an area of 1,296 square metres. Fencing costs 85 rupees per metre. What does it
+    cost, in rupees, to fence all four sides?
+  answer: 12240
+  check: 4*36*85

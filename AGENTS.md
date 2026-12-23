@@ -4,7 +4,7 @@ Guidance for AI coding agents (Claude Code, Codex, etc.) working in this reposit
 
 ## What This Is
 
-Krishna Runtime is a deterministic inference orchestration layer that sits between Open WebUI and Ollama. It proxies `POST /api/chat` and `POST /api/generate` through a multi-stage routing pipeline that selects not just a model, but a full execution strategy (model · temperature · system_prompt · memory_mode · tools · tool_choice). All other Ollama API routes are passed through unmodified. It runs on port 11435; Ollama runs on 11434.
+Krishna Runtime is a deterministic inference orchestration layer that sits between Open WebUI and Ollama. It proxies `POST /api/chat` and `POST /api/generate` through a multi-stage routing pipeline that selects not just a model, but a full execution strategy (model · temperature · system_prompt · memory_mode · tools · tool_choice). Other allowlisted Ollama API routes are passed through unmodified; anything else gets a 403. It runs on port 11435; Ollama runs on 11434.
 
 ## Commands
 
@@ -68,7 +68,7 @@ uv run python -m devtools.label accept tests/eval/labelling/pending-<date>.yaml 
 Open WebUI → Krishna Runtime :11435 → Ollama :11434
 ```
 
-`main.py` — FastAPI app. `/api/chat` and `/api/generate` go to `run_pipeline()`. Everything else is passed through with hop-by-hop headers stripped.
+`main.py` — FastAPI app. `/api/chat` and `/api/generate` go to `run_pipeline()`. Other allowlisted endpoints are passed through with hop-by-hop headers stripped; the rest get a 403.
 
 `pipeline/orchestrator.py` — Entry point. Iterates `STAGES` from `pipeline/stages.py` in order.
 
@@ -78,7 +78,7 @@ Each stage is a class with `applies(body, plan) → bool` and `async run(body, p
 
 | Stage | Fires when |
 |-------|-----------|
-| `SafetyStage` | always (log-only, never blocks) |
+| `SafetyStage` | `SAFETY_ENABLED` (default on) → logs injection signals; returns 429 to an IP with 5 detections in 5 min |
 | `TitleDetectStage` | message starts with `<<KRISHNA:TITLE>>` sentinel → TITLE plan, skips router |
 | `ManualOverrideStage` | `krishna_model` body field or `/model:tag ...` message prefix → OVERRIDE plan (LOCK), skips router |
 | `ClassifyStage` | no plan yet → returns `ExecutionPlan` |
@@ -146,7 +146,7 @@ Source of truth is `routes/definitions/`. Current assignments from `config/setti
 | REASONING | `qwen3:4b` | `qwen3:8b` | 0.4 | extended |
 | SEARCH | `llama3.2:1b` | `llama3.2:1b` | 0.3 | off |
 | WEATHER | `llama3.2:1b` | `llama3.2:1b` | 0.3 | off |
-| TITLE | `llama3.2:3b` | `llama3.2:3b` | 0.7 | standard |
+| TITLE | `llama3.2:3b` | `llama3.2:3b` | 0.2 | off |
 
 **Task routes (`TASK_ROUTES_ENABLED`, on in the dev profiles):** routing has two outputs, a task (GENERAL, CODING, MATH, CREATIVE, REASONING) and a live-info need (none, web, weather). "Who won the final?" is GENERAL + web; "use the newest pandas feature" is CODING + web. Until a model is trained with both heads, they come from the 7-way classifier: SEARCH/WEATHER probability folds into GENERAL, and its sum ≥ `LIVE_THRESHOLD` flags the need. The corpus keeps 7-way labels (SEARCH = GENERAL + web), and the eval folds them. The deploy (`server-cpu`) keeps the 7 routes.
 
@@ -200,7 +200,7 @@ Registry mode details:
   - The service's `/resolve` pre-runs tools: it extracts arguments from the text and runs a tool only if they're found.
   - Krishna puts the `<tool_results>` block right before the question, so the answer takes one model turn.
   - In `auto` (default), mode A is used for models without the `tools` capability and for `weak_tool_callers`. `native` turns it off; `resolve` forces it.
-  - Mode A never runs `run_python`. Extraction is measured on `tool-service/tests/resolve_corpus.yaml` (gated) and `resolve_heldout.yaml` (report only, never tune on it).
+  - `/resolve` never runs `run_python`. Instead, when the user asks ("run it", "write … and run it"), Krishna runs the Python from the message, the previous reply or the new answer itself and shows the real output (`pipeline/code_run.py`). Extraction is measured on `tool-service/tests/resolve_corpus.yaml` (gated) and `resolve_heldout.yaml` (report only, never tune on it).
 - **Service down:** the request proceeds without tools.
 - **MCP:** the tool service also serves the same tools at `/mcp` (Streamable HTTP) for agents and MCP clients. See `tool-service/README.md`.
 
@@ -226,6 +226,9 @@ All flags default to `False` except `SAFETY_ENABLED` and `INTERSTITIAL_ENABLED` 
 | `INTERSTITIAL_ENABLED` | streams "Searching the web..." style notices before slow ops (default on) |
 | `TOOLS_V2_ENABLED` | tools via the tool service (`TOOL_SERVICE_URL`, `TOOL_SERVICE_TOKEN`, `TOOL_POLICY_PATH`); takes over from `TOOLS_ENABLED`. `TOOL_MODE`: `auto` (default) / `native` / `resolve` (mode A) |
 | `TASK_ROUTES_ENABLED` | routes are task types only (GENERAL/CODING/MATH/CREATIVE/REASONING); SEARCH/WEATHER become a live-info need (`plan.live` = web/weather, threshold `LIVE_THRESHOLD`) whose tool policy is added to the task route's (`live:` in `config/tool_policy.yaml`). See `router/live.py` |
+| `FINETUNED_ROUTER_ENABLED` | fine-tuned two-head router from `FINETUNED_ROUTER_PATH` (`models/router-ft/`, int8 ONNX, not committed). Predicts task + live need and reads the previous turn. When it loads, it replaces the learned router; it's loaded lazily on the first request. Train with `devtools.train_finetuned` |
+| `CODE_SOLVE_ENABLED` | MATH questions the exact solver can't answer (`pipeline/code_solve.py`): the best coding model writes a program, the tool service's sandbox runs it, and the route's model answers from the output. If the program fails, the next model tries (2 attempts), then the normal path. The code and output are shown, since a program can run and still be wrong. Needs `TOOLS_V2_ENABLED` |
+| `CHECK_ENABLED` | answer checks (`check/`): verifies a finished answer and adds a one-line footer. `CHECK_LEVEL`: `cheap` (arithmetic steps in MATH/REASONING) / `full` (also runs CODING answers' Python in the tool service's sandbox). `CHECK_MAX_RETRIES`, `CHECK_VOTE_SAMPLES`: extra generations, non-streaming only, `0` = off |
 | `DASHBOARD_ENABLED` | dev dashboard at `/api/krishna/dashboard`; traces keep full query text. `TRACE_LOG_PATH` = NDJSON trace history (`""` = off), `LABEL_DIR` = where its labels go |
 | `MODEL_SELECTION` | `pinned` (default) or `registry`; see Model Selection. Tuning: `MODEL_MEMORY_BUDGET_GB`, `MODEL_SWAP_PENALTY`, `MODEL_SIZE_PENALTY_PER_GB`, `MODEL_ALLOWLIST`, `MODEL_REGISTRY_PATH` |
 
@@ -237,6 +240,21 @@ Outermost first: `RequestIdMiddleware` (honours/sets `X-Request-Id`) → `Respon
 
 Fires on GENERAL and REASONING only. Buffers first ~800 chars of stream, scans for uncertainty phrases. On detection: discards buffer, fetches SearXNG results, re-submits with results injected as RAG context (no tools).
 
+### Answer Checking (`check/`, `CHECK_ENABLED`)
+
+- **Not a pipeline stage.** `InferenceStage` returns the `Response` that ends the pipeline, so it passes its response through `check.runner.apply()`. Anything that must happen after generation has to hook in there.
+- **Streaming:** text passes straight through; the footer goes out just before the final `done` chunk. Non-streaming answers may also be retried or voted on.
+- **`check/math.py`** verifies each `a op b = c` step written in the answer, not the final answer: questions sympy can solve are answered by `MathSolverStage` and never reach a model.
+- **`check/code.py`** runs the answer's Python in the sandbox. `assert` lines in the user's message are used as tests.
+- **`skipped` means "can't judge"** and shows nothing. A false alarm costs more than a miss, so ambiguous cases must be skipped. Every rule needs a case in `tests/test_check.py`.
+- The result is `execution.check` in the trace.
+
+```bash
+uv run python -m devtools.eval_answers --system llama3.2:3b     # bare model on tests/eval/answers (needs Ollama + tool service)
+uv run python -m devtools.eval_answers --system krishna --set CHECK_ENABLED=true   # through Krishna, in-process
+uv run python -m devtools.eval_answers --report [--split test]  # compare; decide on dev, only report test
+```
+
 ### Observability
 
 **Dev dashboard** (`DASHBOARD_ENABLED`, on in the dev profiles): `http://localhost:11435/api/krishna/dashboard`.
@@ -245,6 +263,7 @@ Fires on GENERAL and REASONING only. Buffers first ~800 chars of stream, scans f
 - A live request feed. Click a row for the full trace: per-stage router scores, the learned router's top 3, model-selection candidates, tools and timings. `#trace=<id>` links straight to one request.
 - **"Was the route right?" buttons** write `tests/eval/labelling/pending-dashboard.yaml` (gitignored), the same format `devtools.label accept` reads.
 - Code: `dashboard/` (static page plus `api.py`). The data endpoints are admin paths; the page itself has no data.
+- **Architecture page** (`/api/krishna/dashboard/architecture`): the pipeline and router stages, services, routes and flags. Each item shows its on/off state and live stats, and a request can be picked to see which stages it went through. Structure is read from the code; the descriptions are in `dashboard/architecture.py`. **When you add or remove a pipeline stage, router stage or flag, update that file.** `tests/test_dashboard.py` fails if you don't.
 - History survives restarts via `TRACE_LOG_PATH` (`logs/traces.ndjson`, gitignored). It's append-only, written when a request is routed and again when its response finishes; readers keep the last record per id.
 - With the dashboard on, traces keep the **full query text** (needed for labelling). Keep it off wherever privacy matters.
 
@@ -262,6 +281,7 @@ Fires on GENERAL and REASONING only. Buffers first ~800 chars of stream, scans f
 - **Leakage guard:** entries that duplicate or near-duplicate (cosine ≥ 0.95) a `config/prototypes.yaml` phrase are forced into train. Exact and near-duplicate corpus entries are grouped so twins always share a split.
 - **Use of splits:** train (+ prototypes) fits weights; dev chooses hyperparameters, calibration temperature and band thresholds; **test is only ever reported**. Never tune on test.
 - **Generated training data** (`data/router/`, labelling guide in its README): two labels per example, task and live need. It's train-only and never part of an eval split. `devtools/train_data.py` drops anything near-duplicating corpus dev/test, real entries (cosine ≥ 0.92) or the slice probes (≥ 0.80, stricter, since probes are the independent check).
+- **Topic-change set** (`tests/eval/topic_change/`): topic switches and real follow-ups after a realistic exchange. Report-only, like the probes, and reported on its own by `devtools.train_finetuned`.
 - **Real queries** (`source: observed`, accepted via `devtools.label`) follow the same split and are also reported on their own as real-train / real-dev / real-test in `tests/eval/reports/latest.md`. Real-test is the main routing scoreboard (phase 5); the synthetic test split is the regression gate.
 
 ```bash
@@ -272,6 +292,7 @@ uv run python -m devtools.eval_escalation --model <tag>   # does LLM escalation 
 uv run python -m devtools.error_analysis                  # confusion matrix, slices, per-signal blame (dev / real-dev; never test)
 uv run python -m devtools.error_analysis --source probes  # tests/eval/probes/ — slice probes, never trained on
 uv run python -m devtools.train_data                      # data/router/ generated training set: task × live counts, leakage guard
+uv sync --group train && uv run --group train python -m devtools.train_finetuned   # fine-tune the two-head router → models/router-ft/ (CPU, ~15 min)
 ```
 
 **Retrain after** changing the corpus, the prototypes, or any stage that feeds `router/features.py` (intents, domains, structure, context, conflicts, semantic_v2). `tests/test_learned_router.py` fails if the shipped model no longer matches the feature layout, or if train-time and serve-time features diverge. scikit-learn is dev-only; serving is numpy.

@@ -44,7 +44,8 @@ live:
   weather: WEATHER
 
 # Ollama says these support tools, but they can't use them: qwen2.5-coder:1.5b sends the
-# tool's schema back as its arguments. They get no tools (answer directly, as before).
+# tool's schema back as its arguments. They are never sent tools: mode A pre-runs them, and
+# Krishna runs Python itself when asked (pipeline/code_run.py, pipeline/code_solve.py).
 weak_tool_callers: [qwen2.5-coder:1.5b, llama3.2:1b, qwen3:0.6b]
 
 limits:

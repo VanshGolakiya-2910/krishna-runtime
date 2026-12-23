@@ -12,16 +12,10 @@ from pipeline import tools as pipeline_tools
 from tests.helpers import FakeHTTPResponse, collect_streaming_body, parse_ndjson_bytes
 
 
-class _FakeWeatherClient:
+class _FakeHttpClient:
     def __init__(self, response: FakeHTTPResponse | Exception):
         self.response = response
         self.calls = []
-
-    async def __aenter__(self):
-        return self
-
-    async def __aexit__(self, exc_type, exc, tb):
-        return False
 
     async def get(self, url, *, params=None, headers=None):
         self.calls.append({"url": url, "params": params, "headers": headers})
@@ -38,8 +32,8 @@ async def test_searxng_search_formats_top_results(monkeypatch):
             {"title": "Beta", "url": "https://b.example", "content": "Second result"},
         ]
     }
-    fake = _FakeWeatherClient(FakeHTTPResponse(status_code=200, json_data=payload))
-    monkeypatch.setattr(search_mod.httpx, "AsyncClient", lambda timeout=10.0: fake)
+    fake = _FakeHttpClient(FakeHTTPResponse(status_code=200, json_data=payload))
+    monkeypatch.setattr(search_mod, "_get_client", lambda: fake)
 
     result = await search_mod.web_search("oauth device flow")
 
@@ -49,16 +43,16 @@ async def test_searxng_search_formats_top_results(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_searxng_search_handles_empty_results(monkeypatch):
-    fake = _FakeWeatherClient(FakeHTTPResponse(status_code=200, json_data={"results": []}))
-    monkeypatch.setattr(search_mod.httpx, "AsyncClient", lambda timeout=10.0: fake)
+    fake = _FakeHttpClient(FakeHTTPResponse(status_code=200, json_data={"results": []}))
+    monkeypatch.setattr(search_mod, "_get_client", lambda: fake)
 
     assert await search_mod.web_search("nothing to see") == "No results found."
 
 
 @pytest.mark.asyncio
 async def test_searxng_search_handles_http_error(monkeypatch):
-    fake = _FakeWeatherClient(FakeHTTPResponse(status_code=500, json_data={}))
-    monkeypatch.setattr(search_mod.httpx, "AsyncClient", lambda timeout=10.0: fake)
+    fake = _FakeHttpClient(FakeHTTPResponse(status_code=500, json_data={}))
+    monkeypatch.setattr(search_mod, "_get_client", lambda: fake)
 
     with pytest.raises(search_mod.SearchError, match="HTTP 500"):
         await search_mod.web_search("release notes")
@@ -72,8 +66,8 @@ async def test_searxng_search_handles_partial_results(monkeypatch):
             {"url": "https://b.example"},
         ]
     }
-    fake = _FakeWeatherClient(FakeHTTPResponse(status_code=200, json_data=payload))
-    monkeypatch.setattr(search_mod.httpx, "AsyncClient", lambda timeout=10.0: fake)
+    fake = _FakeHttpClient(FakeHTTPResponse(status_code=200, json_data=payload))
+    monkeypatch.setattr(search_mod, "_get_client", lambda: fake)
 
     result = await search_mod.web_search("partial")
 
@@ -83,8 +77,8 @@ async def test_searxng_search_handles_partial_results(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_searxng_search_surfaces_exception_text(monkeypatch):
-    fake = _FakeWeatherClient(RuntimeError("searx exploded"))
-    monkeypatch.setattr(search_mod.httpx, "AsyncClient", lambda timeout=10.0: fake)
+    fake = _FakeHttpClient(RuntimeError("searx exploded"))
+    monkeypatch.setattr(search_mod, "_get_client", lambda: fake)
 
     with pytest.raises(search_mod.SearchError, match="searx exploded"):
         await search_mod.web_search("release notes")
@@ -101,7 +95,7 @@ async def test_execute_unknown_tool_gracefully():
 async def test_execute_tool_weather_uses_fallback_message(monkeypatch):
     from tools.executor import execute
 
-    async def fake_fetch(location: str) -> str | None:
+    async def fake_fetch(location: str, day: int = 0) -> str | None:
         return None
 
     monkeypatch.setattr(weather_mod, "fetch_weather", fake_fetch)

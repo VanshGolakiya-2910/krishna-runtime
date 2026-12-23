@@ -31,6 +31,7 @@ def test_unhandled_exception_returns_500_envelope(monkeypatch, fresh_main_module
     assert data["type"] == "RuntimeError"
     assert data["detail"] == "An internal error occurred"
     assert data["path"] == "/api/tags"
+    assert "request_id" in data
 
 
 def test_safe_exception_exposes_detail(monkeypatch, fresh_main_module):
@@ -71,8 +72,8 @@ def test_envelope_has_consistent_structure(monkeypatch, fresh_main_module):
     monkeypatch.setattr(main.httpx, "AsyncClient", _Factory)
 
     with TestClient(main.app, raise_server_exceptions=False) as client:
-        r = client.get("/api/some/path")
+        r = client.get("/api/tags")
 
     data = r.json()
-    assert set(data.keys()) == {"error", "type", "detail", "path"}
-    assert data["path"] == "/api/some/path"
+    assert {"error", "type", "detail", "path"} <= set(data.keys())
+    assert data["path"] == "/api/tags"

@@ -1,6 +1,6 @@
 # Krishna Runtime
 
-Krishna Runtime is a deterministic inference orchestration layer that sits between [Open WebUI](https://github.com/open-webui/open-webui) and [Ollama](https://ollama.com). It intercepts `POST /api/chat` and `POST /api/generate`, classifies each request through a multi-stage routing pipeline, and forwards it to the most appropriate model with a full execution strategy — model, temperature, system prompt, memory mode, thinking mode, tools, and timeouts. All other Ollama API endpoints are passed through unchanged.
+Krishna Runtime is a deterministic inference orchestration layer that sits between [Open WebUI](https://github.com/open-webui/open-webui) and [Ollama](https://ollama.com). It intercepts `POST /api/chat` and `POST /api/generate`, classifies each request through a multi-stage routing pipeline, and forwards it to the most appropriate model with a full execution strategy — model, temperature, system prompt, memory mode, thinking mode, tools, and timeouts. A small allowlist of other Ollama endpoints is passed through unchanged; everything else is blocked.
 
 ```
 Browser → Open WebUI :7860 → Krishna Runtime :11435 → Ollama :11434
@@ -12,15 +12,17 @@ Browser → Open WebUI :7860 → Krishna Runtime :11435 → Ollama :11434
 - **Selects the full execution strategy** per request — model, temperature, system prompt, memory mode, think mode, tools, and timeouts
 - **Multi-signal classification** — structural locks, regex intents, semantic embeddings (fastembed), cross-encoder reranking, domain terms, conversational context, conflict suppression, and optional LLM rescue
 - **Backend tool execution** — SearXNG web search and wttr.in weather lookups, with retries, caching, and interstitial streaming messages
+- **Tool service (v2)** — web search with cited sources, page fetching, calculator, sandboxed Python, weather and dates, run by a separate service (`tool-service/`) that also speaks MCP
+- **Answer checks** — verifies arithmetic steps and optionally runs the Python in coding answers, then adds a one-line footer
 - **Reliability** — per-model circuit breakers, automatic fallback chains, per-route timeouts, and adaptive non-streaming (internal streaming to avoid false timeouts on slow CPU inference)
 - **Hallucination guard** — buffers early response tokens, detects uncertainty phrases, and retries with SearXNG RAG context injection
 - **Safety layer** — prompt injection detection with IP-based rate limiting
-- **Observability** — health, stats, debug traces, tool telemetry, and config endpoints
+- **Observability** — health, stats, debug traces, tool telemetry, config endpoints, and an optional dev dashboard
 - **Ollama API compatibility** — Open WebUI and other Ollama clients work without modification
 
 ## Pipeline Stages
 
-Only `POST /api/chat` and `POST /api/generate` are orchestrated. Everything else is proxied to Ollama, except a blocked set of admin endpoints (`/api/pull`, `/api/push`, `/api/create`, `/api/copy`, `/api/delete`, `/api/show`, `/api/blobs*`).
+Only `POST /api/chat` and `POST /api/generate` are orchestrated. These endpoints are proxied to Ollama: `/api/tags`, `/api/version`, `/api/ps`, `/api/show`, `/api/embed`, `/api/embeddings`. Anything else, including model management (`/api/pull`, `/api/delete`, …), returns 403.
 
 | # | Stage | What it does |
 |---|-------|-------------|
@@ -51,6 +53,7 @@ The classifier runs inside `ClassifyStage` and blends multiple scoring signals:
 | 5 | `context.py` | Conversational momentum bias from recent turns |
 | 6 | `conflicts.py` | Dominant intent suppresses weaker competing routes |
 | 7 | `confidence.py` | Weighted formula → final route + confidence band |
+| 7b | `learned.py` + `features.py` | Learned classifier over the embedding and all stage scores; replaces 7 and 7.5 (when `LEARNED_ROUTER_ENABLED`) |
 | 7.5 | `reranker.py` | Cross-encoder reranker for close-call top-2 candidates |
 | 8 | `llm_classifier.py` | LLM rescue for LOW/MEDIUM band queries |
 | 9 | `semantic.py` | Legacy fastembed v1, MEDIUM band only |
@@ -87,7 +90,34 @@ REASONING is the only route with a dual-model setup — `qwen3:4b` for MEDIUM/LO
 
 > **Note:** The docker-compose production config overrides WEATHER and SEARCH models to `llama3.2:3b` for better tool-call reliability. Check `docker-compose.yml` for the active deployment values.
 
-## Built-In Tools
+### Learned routers
+
+Both are off by default.
+
+- **Learned router** (`LEARNED_ROUTER_ENABLED`): a calibrated classifier shipped as `config/router_model.npz`. Needs `SEMANTIC_V2_ENABLED=true`. When it decides, the reranker and LLM classifier are skipped.
+- **Fine-tuned router** (`FINETUNED_ROUTER_ENABLED`): a two-head ONNX model that predicts the task and the live-info need, and reads the previous turn. It replaces the learned router when it loads. The model isn't committed; train it with `devtools.train_finetuned`.
+
+### Task routes
+
+With `TASK_ROUTES_ENABLED=true`, SEARCH and WEATHER stop being routes. The router picks a task (GENERAL, CODING, MATH, CREATIVE, REASONING) and separately flags whether the question needs live information (none, web, weather). "Who won the final?" becomes GENERAL + web, and the matching live tools are added to the task's own.
+
+### Model selection
+
+`MODEL_SELECTION=pinned` (default) uses the table above. `registry` ranks the models installed in Ollama for each task, using strengths from `config/models.yaml`, a memory budget, and which models are already loaded. `GET /api/krishna/models` shows each pick and its reason.
+
+## Tool Service (v2)
+
+With `TOOLS_V2_ENABLED=true`, tools run in the separate service in `tool-service/`, and this takes over from `TOOLS_ENABLED`. Available tools: `web_search`, `fetch_url`, `calculator`, `run_python` (Docker sandbox), `get_weather`, `datetime`.
+
+- `config/tool_policy.yaml` sets which tools each route is offered; the model decides whether to call them.
+- For models that can't call tools, the service runs them first and Krishna puts the results in the prompt (`TOOL_MODE`: `auto`, `native` or `resolve`).
+- "Run it", "write … and run it" and "run this: …" run the Python in the sandbox and show the real output, even when the model can't call tools itself.
+- With `CODE_SOLVE_ENABLED=true`, a maths question the exact solver can't answer is solved by a program: the coding model writes it, the sandbox runs it, and the answer comes from the output. The code is shown, because a program can run and still be wrong.
+- If the service is down, requests go ahead without tools.
+
+See [`tool-service/README.md`](tool-service/README.md) for setup, security limits and MCP registration.
+
+## Built-In Tools (legacy)
 
 When `TOOLS_ENABLED=true`, Krishna executes tools server-side. The tool call loop runs up to 3 rounds before stripping tools and forwarding the final request.
 
@@ -106,6 +136,14 @@ Fires on GENERAL and REASONING routes only (controlled by each route's `hallucin
 2. Scans for uncertainty phrases ("I don't have access to real-time...", "as of my knowledge cutoff...", etc.)
 3. If uncertainty detected: discards the buffer, queries SearXNG with the user's question, injects results as RAG context, and retries the request
 4. If no uncertainty: flushes the buffer and streams the rest normally
+
+## Answer Checks
+
+With `CHECK_ENABLED=true`, Krishna checks finished answers and adds a one-line footer. Anything it can't judge is skipped silently.
+
+- `CHECK_LEVEL=cheap` (default): checks the arithmetic steps written in MATH and REASONING answers.
+- `CHECK_LEVEL=full`: also runs the Python in CODING answers in the tool service's sandbox.
+- `CHECK_MAX_RETRIES` and `CHECK_VOTE_SAMPLES` allow extra generations for non-streaming requests (`0` = off).
 
 ## Safety
 
@@ -131,6 +169,8 @@ When `AUTH_ENABLED=true`:
   - `GET /api/krishna/stats` — aggregate routing statistics
   - `GET /api/krishna/tools` — registered tools and execution metrics
   - `GET /api/krishna/config` — route config, enabled features, thresholds
+  - `GET /api/krishna/models` — model catalog and per-route selection
+  - `/api/krishna/dashboard/*` — dashboard data (the page itself holds no data and needs only the inference token)
 
 Token comparison uses constant-time `secrets.compare_digest` to prevent timing attacks.
 
@@ -163,6 +203,13 @@ All settings live in `config/settings.py` and can be overridden via environment 
 | `SEMANTIC_ENABLED` | `false` | Legacy fastembed v1, MEDIUM band only |
 | `SHADOW_ROUTER_ENABLED` | `false` | Shadow classify() for disagreement logging |
 | `DEBUG_ROUTING` | `false` | Full prompt trace at DEBUG level |
+| `LEARNED_ROUTER_ENABLED` | `false` | Learned router (`config/router_model.npz`) |
+| `FINETUNED_ROUTER_ENABLED` | `false` | Fine-tuned two-head router (`models/router-ft`) |
+| `TASK_ROUTES_ENABLED` | `false` | Task routes plus a separate live-info need |
+| `TOOLS_V2_ENABLED` | `false` | Tools via the tool service; takes over from `TOOLS_ENABLED` |
+| `CODE_SOLVE_ENABLED` | `false` | Solve hard maths by running a program in the sandbox; needs `TOOLS_V2_ENABLED` |
+| `CHECK_ENABLED` | `false` | Answer checks |
+| `DASHBOARD_ENABLED` | `false` | Dev dashboard; traces keep full query text |
 
 ### Key Settings
 
@@ -179,6 +226,11 @@ All settings live in `config/settings.py` and can be overridden via environment 
 | `TIMEOUT_*` | `30`–`180` | Per-route inference timeouts in seconds |
 | `TOOL_CACHE_TTL_SECONDS` | `300` | Tool result cache TTL |
 | `SEARXNG_BASE_URL` | `http://localhost:8088` | SearXNG instance for web search |
+| `MODEL_SELECTION` | `pinned` | `pinned` or `registry` |
+| `TOOL_SERVICE_URL` | `http://localhost:11436` | Tool service address (v2) |
+| `TOOL_MODE` | `auto` | `auto`, `native` or `resolve` |
+| `LIVE_THRESHOLD` | `0.4` | Probability that flags a live-info need |
+| `TRACE_LOG_PATH` | empty (off) | NDJSON trace history file |
 
 ## Running Locally
 
@@ -258,14 +310,22 @@ curl http://localhost:11435/api/krishna/tools
 
 # Config — route definitions, enabled features, thresholds
 curl http://localhost:11435/api/krishna/config
+
+# Models — installed models and each route's pick
+curl http://localhost:11435/api/krishna/models
 ```
 
-Inference responses include `X-Krishna-Route`, `X-Krishna-Band`, `X-Krishna-Model`, `X-Krishna-Confidence`, and `X-Krishna-Method` headers.
+Inference responses include `X-Krishna-Route`, `X-Krishna-Band`, `X-Krishna-Model`, `X-Krishna-Confidence`, and `X-Krishna-Method` headers. Every response carries `X-Request-Id`.
+
+### Dev dashboard
+
+With `DASHBOARD_ENABLED=true` (on in the `laptop-cpu` and `gpu-8gb` profiles), open `http://localhost:11435/api/krishna/dashboard`. It shows service health, latency and token speed, route mix, tool calls and a live request feed with full traces, plus an architecture page. Traces keep the full query text while it's on, so leave it off where privacy matters.
 
 ## Middleware
 
 | Middleware | Purpose |
 |-----------|---------|
+| **RequestIdMiddleware** | Sets `X-Request-Id`, reusing the client's value if sent |
 | **ErrorEnvelopeMiddleware** | Catches unhandled exceptions, returns structured JSON errors without leaking Python tracebacks |
 | **AuthMiddleware** | Two-tier token auth (user + admin) with constant-time comparison |
 | **ResponseMetadataMiddleware** | Injects `X-Krishna-*` headers into inference responses |
@@ -295,16 +355,23 @@ uv run pytest tests/eval/ -v
 ## Project Layout
 
 ```
-config/          Runtime settings, prototype phrases
+check/           Answer checks (arithmetic, code)
+config/          Runtime settings, prototype phrases, model registry, tool policy
+dashboard/       Dev dashboard
+data/router/     Router training data
+devtools/        Dev-only CLIs (routing, models, labelling, training, evals)
 middleware/      Auth, error envelope, response metadata headers
+profiles/        Hardware profiles
 pipeline/        Execution stages, transport, circuit breaker, fallback,
                  hallucination guard, math solver, interstitials, context trimming
 router/          Classification pipeline — preprocess, locks, structure,
                  semantic, intents, domains, context, conflicts, confidence,
-                 reranker, LLM classifier, planner, trace
+                 learned and fine-tuned routers, reranker, LLM classifier,
+                 live-info need, planner, trace
 routes/          Route definitions and registry (single source of truth)
 safety/          Prompt injection detection and rate limiting
-tools/           Tool registry, executor, cache, built-in tools (web_search, get_weather)
+tools/           Legacy tool registry, executor, cache, built-in tools (web_search, get_weather)
+tool-service/    Separate tool service (HTTP + MCP)
 tests/           Unit, integration, routing corpus, and eval coverage
 main.py          FastAPI entrypoint
 ```

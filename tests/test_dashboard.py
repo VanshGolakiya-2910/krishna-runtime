@@ -154,3 +154,101 @@ def test_label_predicted_uses_7way_for_live_need(env):
     TestClient(app()).post("/api/krishna/dashboard/label", json={"id": d["id"], "route": "SEARCH"})
     e = yaml.safe_load((tmp / "labelling" / "pending-dashboard.yaml").read_text())[0]
     assert e["predicted"] == "SEARCH" and e["route"] == "SEARCH"
+
+
+# ── architecture page ─────────────────────────────────────────────────────────
+
+def test_architecture_page_covers_every_stage():
+    """Adding a pipeline stage without describing it in dashboard/architecture.py fails here."""
+    from dashboard import architecture
+    from pipeline.stages import STAGES
+    names = [type(s).__name__ for s in STAGES]
+    assert not [n for n in names if n not in architecture.PIPELINE], "describe new stages in dashboard/architecture.py"
+    assert not [n for n in architecture.PIPELINE if n not in names], "remove stages that no longer exist"
+
+
+def test_architecture_names_real_flags_and_trace_fields():
+    from config.settings import settings
+    from dashboard import architecture
+    from router.trace import RouteTrace
+    named = {f for group in (architecture.PIPELINE.values(), architecture.ROUTER, architecture.SERVICES, architecture.SIDE)
+             for item in group for f in item["flags"]} | set(architecture.FLAG_HELP)
+    assert not [f for f in named if not hasattr(settings, f)]
+    fields = set(RouteTrace.__dataclass_fields__)
+    assert not [r["key"] for r in architecture.ROUTER if r["key"] not in fields | {"plan"}]
+    assert not [s["setting"] for s in architecture.SERVICES if s["setting"] and not hasattr(settings, s["setting"])]
+
+
+def test_architecture_endpoints(env):
+    c = TestClient(app())
+    page = c.get("/api/krishna/dashboard/architecture")
+    assert page.status_code == 200 and "architecture.json" in page.text
+    d = c.get("/api/krishna/dashboard/architecture.json").json()
+    assert [p["key"] for p in d["pipeline"]][0] == "SafetyStage" and d["undocumented"] == []
+    assert {r["name"] for r in d["routes"]} >= {"GENERAL", "CODING", "MATH"}
+    assert any(f["name"] == "DASHBOARD_ENABLED" and f["on"] for f in d["flags"])
+    assert all(p["state"] in ("on", "off", "partial") for p in d["pipeline"] + d["router"])
+
+
+def test_architecture_json_is_admin_only(env, monkeypatch):
+    from config.settings import settings
+    from middleware.auth import AuthMiddleware
+    monkeypatch.setattr(settings, "AUTH_ENABLED", True)
+    monkeypatch.setattr(settings, "AUTH_TOKEN", "user-tok")
+    monkeypatch.setattr(settings, "ADMIN_TOKEN", "admin-tok")
+    a = app()
+    a.add_middleware(AuthMiddleware)
+    c = TestClient(a)
+    assert c.get("/api/krishna/dashboard/architecture.json", headers={"Authorization": "Bearer user-tok"}).status_code in (401, 403)
+    assert c.get("/api/krishna/dashboard/architecture.json", headers={"Authorization": "Bearer admin-tok"}).status_code == 200
+
+
+@pytest.mark.parametrize("payload,route,task,live", [
+    ({"task": "GENERAL", "live": "web"}, "SEARCH", "GENERAL", "web"),        # folds to the corpus's 7-way label
+    ({"task": "GENERAL", "live": "weather"}, "WEATHER", "GENERAL", "weather"),
+    ({"task": "CODING", "live": "web"}, "CODING", "CODING", "web"),          # live kept alongside
+    ({"task": "MATH"}, "MATH", "MATH", "none"),
+    ({"route": "SEARCH"}, "SEARCH", "GENERAL", "web"),                       # legacy payload still works
+])
+def test_label_task_and_live(env, payload, route, task, live):
+    _, buf, tmp = env
+    d = add(buf, route="MATH")
+    assert TestClient(app()).post("/api/krishna/dashboard/label", json={"id": d["id"], **payload}).status_code == 200
+    e = yaml.safe_load((tmp / "labelling" / "pending-dashboard.yaml").read_text())[0]
+    assert (e["route"], e["task"], e["live"]) == (route, task, live)
+    assert e["predicted_task"] == "MATH"
+
+
+def test_label_rejects_bad_task_or_live(env):
+    _, buf, _ = env
+    d = add(buf)
+    c = TestClient(app())
+    assert c.post("/api/krishna/dashboard/label", json={"id": d["id"], "task": "SEARCH"}).status_code == 400
+    assert c.post("/api/krishna/dashboard/label", json={"id": d["id"], "task": "MATH", "live": "maybe"}).status_code == 400
+    assert c.post("/api/krishna/dashboard/label", json={"id": d["id"]}).status_code == 400
+
+
+def test_saved_label_is_returned_with_its_trace(env):
+    """The page shows a label as saved from this field, including after a reload."""
+    _, buf, tmp = env
+    c = TestClient(app())
+    d, other = add(buf, query="weather in surat"), add(buf, query="something else")
+    r = c.post("/api/krishna/dashboard/label", json={"id": d["id"], "task": "GENERAL", "live": "weather"}).json()
+    assert r["label"] == {"task": "GENERAL", "live": "weather"}
+    body = c.get("/api/krishna/dashboard/traces").json()
+    got = {t["id"]: t["label"] for t in body["traces"]}
+    assert got == {d["id"]: {"task": "GENERAL", "live": "weather"}, other["id"]: None}
+    assert body["labels_saved"] == 1
+
+
+def test_labels_unreviewed_or_unreadable_file(env):
+    _, buf, tmp = env
+    d = add(buf, query="weather in surat")
+    f = tmp / "labelling" / "pending-dashboard.yaml"
+    f.parent.mkdir()
+    f.write_text(yaml.safe_dump([{"id": dash._label_id(d["query"]), "route": "SEARCH", "reviewed": False}]))
+    c = TestClient(app())
+    assert c.get("/api/krishna/dashboard/traces").json()["traces"][0]["label"] is None
+    f.write_text("- id: [half edited")
+    r = c.get("/api/krishna/dashboard/traces")
+    assert r.status_code == 200 and r.json()["traces"][0]["label"] is None

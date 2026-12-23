@@ -22,13 +22,14 @@ class ErrorEnvelopeMiddleware(BaseHTTPMiddleware):
         try:
             return await call_next(request)
         except Exception as e:
-            log.error("unhandled error on %s %s: %s", request.method, request.url.path, e, exc_info=True)
-            return JSONResponse(
-                status_code=500,
-                content={
-                    "error": "Internal server error",
-                    "type": type(e).__name__,
-                    "detail": str(e) if isinstance(e, _SAFE_TYPES) else "An internal error occurred",
-                    "path": request.url.path,
-                },
-            )
+            rid = getattr(request.state, "request_id", None)
+            log.error("unhandled error on %s %s (rid=%s): %s", request.method, request.url.path, rid, e, exc_info=True)
+            body = {
+                "error": "Internal server error",
+                "type": type(e).__name__,
+                "detail": str(e) if isinstance(e, _SAFE_TYPES) else "An internal error occurred",
+                "path": request.url.path,
+            }
+            if rid:
+                body["request_id"] = rid
+            return JSONResponse(status_code=500, content=body)

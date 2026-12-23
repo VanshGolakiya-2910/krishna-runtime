@@ -27,6 +27,7 @@ _ADMIN_PATHS = {
     "/api/krishna/dashboard/traces",
     "/api/krishna/dashboard/status",
     "/api/krishna/dashboard/label",
+    "/api/krishna/dashboard/architecture.json",
 }
 
 

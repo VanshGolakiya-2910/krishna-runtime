@@ -21,6 +21,7 @@ from pipeline import circuit_breaker
 from middleware.auth import AuthMiddleware
 from middleware.error_envelope import ErrorEnvelopeMiddleware
 from middleware.response_metadata import ResponseMetadataMiddleware
+from middleware.request_id import RequestIdMiddleware
 import tools  # noqa: F401 — triggers builtin tool registration
 
 logging.basicConfig(
@@ -58,6 +59,9 @@ async def lifespan(app: FastAPI):
         ok = embeddings.init(settings.EMBEDDING_MODEL)
         if not ok:
             log.warning("Semantic v2 requested but fastembed unavailable — falling back to regex")
+        else:
+            from router.router import _ensure_prototypes
+            embeddings.build_prototype_centroids(_ensure_prototypes())
     if settings.LEARNED_ROUTER_ENABLED:
         if not (embeddings.is_available() and learned.load(settings.LEARNED_ROUTER_PATH)):
             log.warning("Learned router requested but unavailable — using the weighted formula")
@@ -86,6 +90,7 @@ app = FastAPI(title="Krishna Runtime", lifespan=lifespan)
 app.add_middleware(ErrorEnvelopeMiddleware)
 app.add_middleware(AuthMiddleware)
 app.add_middleware(ResponseMetadataMiddleware)
+app.add_middleware(RequestIdMiddleware)
 
 # Dev dashboard (404 unless DASHBOARD_ENABLED) — registered before the passthrough catch-all
 from dashboard import router as dashboard_router  # noqa: E402
@@ -99,8 +104,12 @@ async def chat(request: Request):
     raw_body = await request.body()
     if len(raw_body) > MAX_BODY_BYTES:
         return JSONResponse(status_code=413, content={"error": "Request body too large"})
-    body = json.loads(raw_body)
-    log.info("→ /api/chat model=%s", body.get("model", "?"))
+    try:
+        body = json.loads(raw_body)
+    except (json.JSONDecodeError, ValueError) as e:
+        return JSONResponse(status_code=400, content={"error": f"Invalid JSON: {e}"})
+    rid = getattr(request.state, "request_id", "?")
+    log.info("→ /api/chat model=%s rid=%s", body.get("model", "?"), rid)
     return await run_pipeline(request, body, app.state.ollama, endpoint="/api/chat")
 
 
@@ -109,8 +118,12 @@ async def generate(request: Request):
     raw_body = await request.body()
     if len(raw_body) > MAX_BODY_BYTES:
         return JSONResponse(status_code=413, content={"error": "Request body too large"})
-    body = json.loads(raw_body)
-    log.info("→ /api/generate model=%s", body.get("model", "?"))
+    try:
+        body = json.loads(raw_body)
+    except (json.JSONDecodeError, ValueError) as e:
+        return JSONResponse(status_code=400, content={"error": f"Invalid JSON: {e}"})
+    rid = getattr(request.state, "request_id", "?")
+    log.info("→ /api/generate model=%s rid=%s", body.get("model", "?"), rid)
     return await run_pipeline(request, body, app.state.ollama, endpoint="/api/generate")
 
 
@@ -248,37 +261,40 @@ async def config_endpoint():
     })
 
 
-# ── Passthrough — everything else goes straight to Ollama ─────────────────────
+# ── Passthrough — allowlisted Ollama endpoints only ──────────────────────────
 
-_BLOCKED_PATHS = {
-    ("DELETE", "/api/delete"),
-    ("POST",   "/api/pull"),
-    ("POST",   "/api/push"),
-    ("POST",   "/api/create"),
-    ("POST",   "/api/copy"),
-    ("POST",   "/api/show"),
+_ALLOWED_PASSTHROUGH = {
+    ("GET",  "/api/tags"),
+    ("GET",  "/api/version"),
+    ("GET",  "/api/ps"),
+    ("POST", "/api/embed"),
+    ("POST", "/api/embeddings"),
+    ("POST", "/api/show"),
+    ("HEAD", "/api/tags"),
+    ("HEAD", "/api/version"),
 }
+
+_HOP_BY_HOP = frozenset({
+    "transfer-encoding", "content-encoding", "content-length",
+    "connection", "keep-alive", "te", "trailers", "upgrade",
+})
+
 
 @app.api_route(
     "/{path:path}",
     methods=["GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS", "PATCH"],
 )
 async def passthrough(path: str, request: Request):
-    if (request.method, f"/{path}") in _BLOCKED_PATHS:
-        log.warning("blocked admin endpoint: %s /%s", request.method, path)
+    full_path = f"/{path}"
+    if (request.method, full_path) not in _ALLOWED_PASSTHROUGH:
+        log.warning("blocked non-allowlisted endpoint: %s %s", request.method, full_path)
         return JSONResponse(
             status_code=403,
-            content={"error": "Admin endpoints are not exposed through Krishna Runtime"},
-        )
-    if f"/{path}".startswith("/api/blobs"):
-        log.warning("blocked blob endpoint: %s /%s", request.method, path)
-        return JSONResponse(
-            status_code=403,
-            content={"error": "Blob endpoints are not exposed through Krishna Runtime"},
+            content={"error": f"Endpoint {request.method} {full_path} is not exposed through Krishna Runtime"},
         )
 
     client: httpx.AsyncClient = app.state.ollama
-    url = f"/{path}"
+    url = full_path
     if request.url.query:
         url += f"?{request.url.query}"
 
@@ -288,7 +304,7 @@ async def passthrough(path: str, request: Request):
         if k.lower() not in ("host", "content-length")
     }
 
-    log.debug("↔ passthrough /%s", path)
+    log.debug("↔ passthrough %s", full_path)
 
     rsp = await client.request(
         method=request.method,
@@ -297,8 +313,6 @@ async def passthrough(path: str, request: Request):
         headers=headers,
     )
 
-    _HOP_BY_HOP = {"transfer-encoding", "content-encoding", "content-length",
-                   "connection", "keep-alive", "te", "trailers", "upgrade"}
     safe_headers = {k: v for k, v in rsp.headers.items() if k.lower() not in _HOP_BY_HOP}
 
     return Response(

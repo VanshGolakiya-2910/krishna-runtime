@@ -337,7 +337,7 @@ async def test_weak_tool_callers_get_no_tools(tools, monkeypatch):
     b = body("run this code")
     b["model"] = "qwen2.5-coder:1.5b"
     await tool_loop.prepare(b, "CODING", ctx)
-    assert "tools_v2" not in ctx
+    assert ctx["tools_v2"].schemas == [] and ctx["tools_v2"].run_code      # Krishna runs it, the model gets no tools
 
 
 
@@ -403,10 +403,12 @@ async def test_mode_a_non_stream(tools):
 
 
 @pytest.mark.asyncio
-async def test_resolve_mode_never_offers_run_python(tools, monkeypatch):
+async def test_resolve_mode_runs_python_only_when_asked(tools, monkeypatch):
     monkeypatch.setattr(tool_loop.settings, "TOOL_MODE", "resolve")
     ctx = {"ollama": None}
-    await tool_loop.prepare(body("run this"), "CODING", ctx)
+    await tool_loop.prepare(body("write a sort function"), "CODING", ctx)
     assert "tools_v2" not in ctx
+    await tool_loop.prepare(body("write a sort function and run it"), "CODING", ctx)
+    assert ctx["tools_v2"].run_code and "run_python" not in ctx["tools_v2"].candidates    # never sent to /resolve
     await tool_loop.prepare(body("latest news"), "SEARCH", ctx)
     assert ctx["tools_v2"].mode == "resolve" and "web_search" in ctx["tools_v2"].candidates

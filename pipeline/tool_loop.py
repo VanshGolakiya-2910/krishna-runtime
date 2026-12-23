@@ -22,8 +22,9 @@ from dataclasses import dataclass, field
 import httpx
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from check.code import python_blocks
 from config.settings import settings
-from pipeline import interstitial
+from pipeline import code_run, interstitial
 from pipeline.circuit_breaker import get_breaker
 from pipeline.execution_trace import ExecutionTrace, ToolCall
 from pipeline.model_catalog import get_catalog
@@ -52,6 +53,7 @@ class ToolOffer:
     fail_streak: int = 0
     mode: str = "native"                        # native | resolve (mode A)
     candidates: tuple[str, ...] = ()            # mode A: tools the service may pre-run
+    run_code: bool = False                      # mode A: the user asked to run Python (code_run.py)
 
 
 async def prepare(body: dict, route: str, ctx: dict, live: str | None = None) -> None:
@@ -87,12 +89,15 @@ async def prepare(body: dict, route: str, ctx: dict, live: str | None = None) ->
     if policy.url_only and not _URL.search(_last_user_text(body["messages"])):
         names = tuple(n for n in names if n not in policy.url_only)
     if mode == "resolve":
-        names = tuple(n for n in names if n != "run_python")      # needs a model to write the code
-    if not names:
+        # /resolve can't write code, but Krishna can run code that's already there or in the answer
+        run_code = "run_python" in names and code_run.asks_to_run(_last_user_text(body["messages"]))
+        names = tuple(n for n in names if n != "run_python")
+    if not names and not (mode == "resolve" and run_code):
         return
     if mode == "resolve":
-        log.info("tool_loop: route %s model %s → mode A (pre-resolve %s)", route, model, ", ".join(names))
-        ctx["tools_v2"] = ToolOffer(policy, policy_all.limits, [], mode="resolve", candidates=names)
+        log.info("tool_loop: route %s model %s → mode A (pre-resolve %s%s)", route, model, ", ".join(names) or "-",
+                 "; run code" if run_code else "")
+        ctx["tools_v2"] = ToolOffer(policy, policy_all.limits, [], mode="resolve", candidates=names, run_code=run_code)
         return
     try:
         schemas = await get_client().schemas(names)
@@ -420,7 +425,42 @@ def _inject_context(messages: list[dict], context: str) -> list[dict]:
     return msgs
 
 
+async def _run_code(code: str, offer: ToolOffer, etrace: ExecutionTrace | None) -> dict:
+    t0 = time.perf_counter()
+    result = await get_client().execute("run_python", {"code": code}, timeout=offer.limits.max_tool_seconds)
+    dt = (time.perf_counter() - t0) * 1000
+    log.info("tool_loop: ran code on request ok=%s %.0fms", result.get("ok"), dt)
+    if etrace is not None:
+        etrace.tool_calls.append(ToolCall(name="run_python", latency_ms=round(dt, 1), success=bool(result.get("ok")),
+                                          result_chars=len(str(result.get("content", "")))))
+    return result
+
+
+async def _run_before(body: dict, offer: ToolOffer, etrace: ExecutionTrace | None) -> tuple[str, dict | None, bool]:
+    """Code that already exists → (text to show, result for the model, run the answer's code later?)."""
+    code, other_language = code_run.find_code(body["messages"])
+    if other_language:
+        return code_run.ONLY_PYTHON, None, False
+    if code is None:
+        return "", None, True
+    if code_run.needs_input(code):
+        return code_run.NEEDS_INPUT, None, False
+    result = await _run_code(code, offer, etrace)
+    return code_run.render(result), {"context": code_run.context(result)}, False
+
+
+async def _run_answer(answer: str, offer: ToolOffer, etrace: ExecutionTrace | None) -> str:
+    """The model has just written the code the user wants run."""
+    blocks = python_blocks(answer) if "```" in answer else []
+    if not blocks:
+        return code_run.ONLY_PYTHON if "```" in answer else ""
+    code = "\n\n".join(blocks)
+    return code_run.NEEDS_INPUT if code_run.needs_input(code) else code_run.render(await _run_code(code, offer, etrace))
+
+
 async def _resolve(body: dict, offer: ToolOffer, etrace: ExecutionTrace | None) -> dict | None:
+    if not offer.candidates:
+        return None
     p = offer.policy
     required = [p.fallback_tool] if p.required and p.fallback_tool in offer.candidates else []
     res = await get_client().resolve(body["messages"], list(offer.candidates), required,
@@ -460,7 +500,8 @@ async def run_resolved(body: dict, ollama: httpx.AsyncClient, endpoint: str, rou
         return req
 
     if not stream:
-        res = await _resolve(body, offer, etrace)
+        shown, res, later = await _run_before(body, offer, etrace) if offer.run_code else ("", None, False)
+        res = res or await _resolve(body, offer, etrace)
         try:
             rsp = await ollama.post(endpoint, json=request_body(res), timeout=timeout)
         except httpx.HTTPError as e:
@@ -470,16 +511,22 @@ async def run_resolved(body: dict, ollama: httpx.AsyncClient, endpoint: str, rou
             return JSONResponse(rsp.json(), status_code=rsp.status_code)
         breaker.record_success(model)
         data = rsp.json()
-        footer = _sources_footer((res or {}).get("sources") or [], data.get("message", {}).get("content", ""))
-        if footer:
-            data.setdefault("message", {})["content"] = data["message"].get("content", "") + footer
+        answer = data.get("message", {}).get("content", "")
+        footer = _sources_footer((res or {}).get("sources") or [], answer)
+        if later:
+            footer = await _run_answer(answer, offer, etrace) + footer
+        if shown or footer:
+            data.setdefault("message", {})["content"] = (shown.lstrip() + answer + footer).rstrip()
         return JSONResponse(data)
 
     async def gen():
         note = _likely_notice(body, offer)
         if note and interstitial.should_emit():
             yield _chunk(model, f"_{note}_\n\n")
-        res = await _resolve(body, offer, etrace)
+        shown, res, later = await _run_before(body, offer, etrace) if offer.run_code else ("", None, False)
+        if shown:
+            yield _chunk(model, shown.lstrip())
+        res = res or await _resolve(body, offer, etrace)
         answer = ""
         try:
             async with ollama.stream("POST", endpoint, json=request_body(res), timeout=timeout) as rsp:
@@ -497,6 +544,9 @@ async def run_resolved(body: dict, ollama: httpx.AsyncClient, endpoint: str, rou
                         continue
                     if chunk.get("done"):
                         footer = _sources_footer((res or {}).get("sources") or [], answer)
+                        if later:
+                            if note_run := await _run_answer(answer, offer, etrace):
+                                yield _chunk(model, note_run)
                         if footer:
                             yield _chunk(model, footer)
                         yield line.encode() + b"\n"

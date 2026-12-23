@@ -40,6 +40,7 @@ class RouteTrace:
     reranker:         StageResult | None = None     # Phase 8
     llm_classifier:   StageResult | None = None     # Phase 4
     learned:          StageResult | None = None     # learned router (probabilities)
+    finetuned:        StageResult | None = None     # fine-tuned router (task probabilities)
     live:             str | None = None             # TASK_ROUTES_ENABLED: "web" | "weather" | None
     live_score:       float | None = None           # folded P(SEARCH)+P(WEATHER), learned router only
     final_route:      str = ""

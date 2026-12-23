@@ -1,0 +1,249 @@
+# Run D: short, casual, typo-ridden messages. Coding asks ("write a … code", "make a … game") next to
+# creative and general ones with the same words, plus short live-info questions (time and date = web).
+task: CODING
+items:
+  - {"q": "write a tic tac toe code", "t": "CODING"}
+  - {"q": "code for flappy bird", "t": "CODING"}
+  - {"q": "make a brick breaker game", "t": "CODING"}
+  - {"q": "write a sudoku solver", "t": "CODING"}
+  - {"q": "2048 game in js", "t": "CODING"}
+  - {"q": "make a maze game with pygame", "t": "CODING"}
+  - {"q": "write a chess board in html css", "t": "CODING"}
+  - {"q": "code a memory card game", "t": "CODING"}
+  - {"q": "space invaders code python", "t": "CODING"}
+  - {"q": "write a simple bank account program", "t": "CODING"}
+  - {"q": "make a student marks program", "t": "CODING"}
+  - {"q": "library management program in java", "t": "CODING"}
+  - {"q": "write a contact book program", "t": "CODING"}
+  - {"q": "create a notes app", "t": "CODING"}
+  - {"q": "make an expense tracker app", "t": "CODING"}
+  - {"q": "write a password generator", "t": "CODING"}
+  - {"q": "build a url shortener", "t": "CODING"}
+  - {"q": "make a countdown timer", "t": "CODING"}
+  - {"q": "digital clock code in javascript", "t": "CODING"}
+  - {"q": "write an alarm clock program", "t": "CODING"}
+  - {"q": "make a currency converter app", "t": "CODING"}
+  - {"q": "write a bmi program", "t": "CODING"}
+  - {"q": "grade checker code", "t": "CODING"}
+  - {"q": "even odd checker code", "t": "CODING"}
+  - {"q": "write a vowel checker programm", "t": "CODING"}
+  - {"q": "pallindrome code in c", "t": "CODING"}
+  - {"q": "perfect number checker", "t": "CODING"}
+  - {"q": "write strong number program in java", "t": "CODING"}
+  - {"q": "anagram cheker python", "t": "CODING"}
+  - {"q": "write a code to chek if number is positive", "t": "CODING"}
+  - {"q": "facttorial program recursion", "t": "CODING"}
+  - {"q": "write fibonaci code", "t": "CODING"}
+  - {"q": "bubbel sort in java", "t": "CODING"}
+  - {"q": "quick sort code pls", "t": "CODING"}
+  - {"q": "selection sort program in c++", "t": "CODING"}
+  - {"q": "write code to revers an array", "t": "CODING"}
+  - {"q": "code to count words in a file", "t": "CODING"}
+  - {"q": "write a code to find gcd", "t": "CODING"}
+  - {"q": "matrix multiplication program", "t": "CODING"}
+  - {"q": "write a program to print a triangle", "t": "CODING"}
+  - {"q": "code to remove spaces from string", "t": "CODING"}
+  - {"q": "decimal to binary program", "t": "CODING"}
+  - {"q": "write temperature conversion code", "t": "CODING"}
+  - {"q": "write a program that prints a multiplication table", "t": "CODING"}
+  - {"q": "stack implementation code", "t": "CODING"}
+  - {"q": "queue using two stacks", "t": "CODING"}
+  - {"q": "write a hashmap example in java", "t": "CODING"}
+  - {"q": "binary tree traversal code", "t": "CODING"}
+  - {"q": "dijkstra code python", "t": "CODING"}
+  - {"q": "write a signup form in html", "t": "CODING"}
+  - {"q": "login form with validation js", "t": "CODING"}
+  - {"q": "contact form html css", "t": "CODING"}
+  - {"q": "make a portfolio website", "t": "CODING"}
+  - {"q": "landing page code for a gym", "t": "CODING"}
+  - {"q": "write a pricing table in html", "t": "CODING"}
+  - {"q": "make a image slider", "t": "CODING"}
+  - {"q": "dark mode toggle code", "t": "CODING"}
+  - {"q": "create a chatbot in python", "t": "CODING"}
+  - {"q": "write a telegram bot", "t": "CODING"}
+  - {"q": "whatsapp message automation script", "t": "CODING"}
+  - {"q": "make a discord bot that says hello", "t": "CODING"}
+  - {"q": "voice assistant in python code", "t": "CODING"}
+  - {"q": "write a file organizer script", "t": "CODING"}
+  - {"q": "bulk rename script", "t": "CODING"}
+  - {"q": "pdf merger python", "t": "CODING"}
+  - {"q": "qr code generator code", "t": "CODING"}
+  - {"q": "web scrapper for news titles", "t": "CODING"}
+  - {"q": "write a weather app in react", "t": "CODING"}
+  - {"q": "weather app code using an api", "t": "CODING"}
+  - {"q": "make a music player in html", "t": "CODING"}
+  - {"q": "text to speech program", "t": "CODING"}
+  - {"q": "face detection code opencv", "t": "CODING"}
+  - {"q": "code for reading csv file", "t": "CODING"}
+  - {"q": "excel automation with python", "t": "CODING"}
+  - {"q": "write a keylogger detection script for my own pc", "t": "CODING"}
+  - {"q": "give me code for file upload in php", "t": "CODING"}
+  - {"q": "crud app in flask", "t": "CODING"}
+  - {"q": "rest api in go", "t": "CODING"}
+  - {"q": "jwt auth code node", "t": "CODING"}
+  - {"q": "connect frontend to backend code", "t": "CODING"}
+  - {"q": "write a cron job that clears tmp", "t": "CODING"}
+  - {"q": "backup script for mysql", "t": "CODING"}
+  - {"q": "write a bash script to check disk space", "t": "CODING"}
+  - {"q": "script to kill a process on a port", "t": "CODING"}
+  - {"q": "arduino blink code", "t": "CODING"}
+  - {"q": "arduino code for ultrasonic sensor", "t": "CODING"}
+  - {"q": "esp32 wifi connect code", "t": "CODING"}
+  - {"q": "code for traffic light simulation", "t": "CODING"}
+  - {"q": "write verilog for a half adder", "t": "CODING"}
+  - {"q": "kotlin hello world", "t": "CODING"}
+  - {"q": "swift button example", "t": "CODING"}
+  - {"q": "flutter login screen", "t": "CODING"}
+  - {"q": "unity player movement script", "t": "CODING"}
+  - {"q": "make a character jump in godot", "t": "CODING"}
+  - {"q": "write a game loop in c", "t": "CODING"}
+  - {"q": "write a story generator in python", "t": "CODING"}
+  - {"q": "code that prints a random joke", "t": "CODING"}
+  - {"q": "poem generator script", "t": "CODING"}
+  - {"q": "make a program that writes haikus", "t": "CODING"}
+  - {"q": "generate random names in js", "t": "CODING"}
+  - {"q": "quiz game with score in python", "t": "CODING"}
+  - {"q": "write a story about a programmer", "t": "CREATIVE"}
+  - {"q": "write a story set inside a video game", "t": "CREATIVE"}
+  - {"q": "write a poem about bugs in my code", "t": "CREATIVE"}
+  - {"q": "make a story about a chess player", "t": "CREATIVE"}
+  - {"q": "write a song about coding all night", "t": "CREATIVE"}
+  - {"q": "write a tagline for my coding course", "t": "CREATIVE"}
+  - {"q": "make up a legend about the first computer", "t": "CREATIVE"}
+  - {"q": "write a scene where a hacker says sorry", "t": "CREATIVE"}
+  - {"q": "write a name for my game studio", "t": "CREATIVE"}
+  - {"q": "write a short script for a youtube video about chai", "t": "CREATIVE"}
+  - {"q": "write a radio script for a shoe shop", "t": "CREATIVE"}
+  - {"q": "write a play about two clocks", "t": "CREATIVE"}
+  - {"q": "create a character for my fantasy novel", "t": "CREATIVE"}
+  - {"q": "make a riddle about a mirror", "t": "CREATIVE"}
+  - {"q": "write a dialogue between a calculator and an abacus", "t": "CREATIVE"}
+  - {"q": "create a backstory for a retired snake charmer", "t": "CREATIVE"}
+  - {"q": "write a speech for a coding club", "t": "CREATIVE"}
+  - {"q": "write lyrics for a game's opening song", "t": "CREATIVE"}
+  - {"q": "write a limerick about a login password", "t": "CREATIVE"}
+  - {"q": "write a letter from a robot to its maker", "t": "CREATIVE"}
+  - {"q": "create a motto for a school library", "t": "CREATIVE"}
+  - {"q": "write a product description for handmade soap", "t": "CREATIVE"}
+  - {"q": "write a wedding invitation message", "t": "CREATIVE"}
+  - {"q": "make a dramatic monologue for a lost sock", "t": "CREATIVE"}
+  - {"q": "what is a programming language", "t": "GENERAL"}
+  - {"q": "who made the first video game", "t": "GENERAL"}
+  - {"q": "what is an app", "t": "GENERAL"}
+  - {"q": "how do video games affect sleep", "t": "GENERAL"}
+  - {"q": "what is a chatbot", "t": "GENERAL"}
+  - {"q": "which board games are good for 4 players", "t": "GENERAL"}
+  - {"q": "rules of chess in short", "t": "GENERAL"}
+  - {"q": "how to play rummy", "t": "GENERAL"}
+  - {"q": "what does a software engineer do", "t": "GENERAL"}
+  - {"q": "what is an algorithm in simple words", "t": "GENERAL"}
+  - {"q": "is coding hard to learn", "t": "GENERAL"}
+  - {"q": "how do i write a good story", "t": "GENERAL"}
+  - {"q": "what makes a poem a haiku", "t": "GENERAL"}
+  - {"q": "how do weather satellites work", "t": "GENERAL"}
+  - {"q": "why does it rain", "t": "GENERAL"}
+  - {"q": "what causes fog", "t": "GENERAL"}
+  - {"q": "what is the monsoon", "t": "GENERAL"}
+  - {"q": "what is humidity", "t": "GENERAL"}
+  - {"q": "why is the coast less hot than inland", "t": "GENERAL"}
+  - {"q": "how is temperature measured", "t": "GENERAL"}
+  - {"q": "what was the ice age", "t": "GENERAL"}
+  - {"q": "how do time zones work", "t": "GENERAL"}
+  - {"q": "why do we have leap years", "t": "GENERAL"}
+  - {"q": "what is news bias", "t": "GENERAL"}
+  - {"q": "how do stock markets work", "t": "GENERAL"}
+  - {"q": "what is a world cup", "t": "GENERAL"}
+  - {"q": "how does a search engine work", "t": "GENERAL"}
+  - {"q": "what is the difference between weather and climate", "t": "GENERAL"}
+  - {"q": "time in london now", "t": "GENERAL", "l": "web"}
+  - {"q": "what time is it in india", "t": "GENERAL", "l": "web"}
+  - {"q": "whats the date today", "t": "GENERAL", "l": "web"}
+  - {"q": "which day is it today", "t": "GENERAL", "l": "web"}
+  - {"q": "what month is it now", "t": "GENERAL", "l": "web"}
+  - {"q": "is today a holiday", "t": "GENERAL", "l": "web"}
+  - {"q": "how many days left till new year from today", "t": "GENERAL", "l": "web"}
+  - {"q": "who won the last football world cup final", "t": "GENERAL", "l": "web"}
+  - {"q": "who won the champions league this season", "t": "GENERAL", "l": "web"}
+  - {"q": "latest score of the kohli match", "t": "GENERAL", "l": "web"}
+  - {"q": "who is number 1 in tennis right now", "t": "GENERAL", "l": "web"}
+  - {"q": "who is the president of the usa now", "t": "GENERAL", "l": "web"}
+  - {"q": "who is the current rbi governor", "t": "GENERAL", "l": "web"}
+  - {"q": "which party won the last election in bihar", "t": "GENERAL", "l": "web"}
+  - {"q": "how much is an iphone these days", "t": "GENERAL", "l": "web"}
+  - {"q": "cost of a netflix plan in india now", "t": "GENERAL", "l": "web"}
+  - {"q": "bitcoin rate now", "t": "GENERAL", "l": "web"}
+  - {"q": "nifty closing today", "t": "GENERAL", "l": "web"}
+  - {"q": "petrol rate in surat", "t": "GENERAL", "l": "web"}
+  - {"q": "train timings from surat to mumbai today", "t": "GENERAL", "l": "web"}
+  - {"q": "is the mumbai ahmedabad highway closed today", "t": "GENERAL", "l": "web"}
+  - {"q": "is the airport running late today", "t": "GENERAL", "l": "web"}
+  - {"q": "any earthquake today", "t": "GENERAL", "l": "web"}
+  - {"q": "what happened today in parliament", "t": "GENERAL", "l": "web"}
+  - {"q": "new movies on ott this week", "t": "GENERAL", "l": "web"}
+  - {"q": "is chatgpt down", "t": "GENERAL", "l": "web"}
+  - {"q": "when is the next solar eclipse", "t": "GENERAL", "l": "web"}
+  - {"q": "when does the ipl start this year", "t": "GENERAL", "l": "web"}
+  - {"q": "latest covid numbers", "t": "GENERAL", "l": "web"}
+  - {"q": "newest macbook price", "t": "GENERAL", "l": "web"}
+  - {"q": "last date to file itr this year", "t": "GENERAL", "l": "web"}
+  - {"q": "jee main result date", "t": "GENERAL", "l": "web"}
+  - {"q": "which ai model came out this week", "t": "GENERAL", "l": "web"}
+  - {"q": "top songs this week", "t": "GENERAL", "l": "web"}
+  - {"q": "any bus strike in surat today", "t": "GENERAL", "l": "web"}
+  - {"q": "events in ahmedabad this weekend", "t": "GENERAL", "l": "web"}
+  - {"q": "movies playing in rajkot tonight", "t": "GENERAL", "l": "web"}
+  - {"q": "is the bank open tomorrow", "t": "GENERAL", "l": "web"}
+  - {"q": "power cut in vadodara today?", "t": "GENERAL", "l": "web"}
+  - {"q": "is there a match in mumbai tonight", "t": "GENERAL", "l": "web"}
+  - {"q": "vegetable prices in surat today", "t": "GENERAL", "l": "web"}
+  - {"q": "flight status from delhi to goa today", "t": "GENERAL", "l": "web"}
+  - {"q": "is school closed tomorrow in chennai", "t": "GENERAL", "l": "web"}
+  - {"q": "what happened in delhi yesterday", "t": "GENERAL", "l": "web"}
+  - {"q": "diesel price in jaipur today", "t": "GENERAL", "l": "web"}
+  - {"q": "traffic on the way to pune right now", "t": "GENERAL", "l": "web"}
+  - {"q": "is the metro running today in ahmedabad", "t": "GENERAL", "l": "web"}
+  - {"q": "exhibition in bangalore this week", "t": "GENERAL", "l": "web"}
+  - {"q": "protest in kolkata today", "t": "GENERAL", "l": "web"}
+  - {"q": "which shops are open now in nashik", "t": "GENERAL", "l": "web"}
+  - {"q": "is the zoo open on monday", "t": "GENERAL", "l": "web"}
+  - {"q": "aarti timing at somnath temple today", "t": "GENERAL", "l": "web"}
+  - {"q": "hotel prices in udaipur this weekend", "t": "GENERAL", "l": "web"}
+  - {"q": "concerts in mumbai next month", "t": "GENERAL", "l": "web"}
+  - {"q": "is the post office open today", "t": "GENERAL", "l": "web"}
+  - {"q": "property rates in gandhinagar now", "t": "GENERAL", "l": "web"}
+  - {"q": "which doctor is available now in anand", "t": "GENERAL", "l": "web"}
+  - {"q": "any road closure near lonavala today", "t": "GENERAL", "l": "web"}
+  - {"q": "i feel tired today", "t": "GENERAL"}
+  - {"q": "what should i cook today", "t": "GENERAL"}
+  - {"q": "i have an exam tomorrow and i'm nervous", "t": "GENERAL"}
+  - {"q": "write a to do list for tomorrow", "t": "GENERAL"}
+  - {"q": "write a good morning message for today", "t": "CREATIVE"}
+  - {"q": "give me a thought for the day", "t": "CREATIVE"}
+  - {"q": "tell me a fact about surat", "t": "GENERAL"}
+  - {"q": "what is mumbai famous for", "t": "GENERAL"}
+  - {"q": "things to see in delhi in 2 days", "t": "GENERAL"}
+  - {"q": "write a python script that prints todays date", "t": "CODING"}
+  - {"q": "how do i get tomorrows date in javascript", "t": "CODING"}
+  - {"q": "if today is wednesday what day is it after 100 days", "t": "MATH"}
+  - {"q": "wheather in surat today", "t": "GENERAL", "l": "weather"}
+  - {"q": "waether of mumbai", "t": "GENERAL", "l": "weather"}
+  - {"q": "weather rajkot", "t": "GENERAL", "l": "weather"}
+  - {"q": "delhi temp", "t": "GENERAL", "l": "weather"}
+  - {"q": "rain today in valsad", "t": "GENERAL", "l": "weather"}
+  - {"q": "is it hot in kota", "t": "GENERAL", "l": "weather"}
+  - {"q": "is it cold outside in manali", "t": "GENERAL", "l": "weather"}
+  - {"q": "will it rain today in daman", "t": "GENERAL", "l": "weather"}
+  - {"q": "wil it rain tommorow in silvassa", "t": "GENERAL", "l": "weather"}
+  - {"q": "whats the temprature in bhuj", "t": "GENERAL", "l": "weather"}
+  - {"q": "how much rain in cherrapunji today", "t": "GENERAL", "l": "weather"}
+  - {"q": "weather now in dwarka", "t": "GENERAL", "l": "weather"}
+  - {"q": "weather in texas and florida", "t": "GENERAL", "l": "weather"}
+  - {"q": "next 5 days weather for diu", "t": "GENERAL", "l": "weather"}
+  - {"q": "weather tomorrow evening in porbandar", "t": "GENERAL", "l": "weather"}
+  - {"q": "can i dry clothes outside today in navsari", "t": "GENERAL", "l": "weather"}
+  - {"q": "good weather for cricket in vapi today?", "t": "GENERAL", "l": "weather"}
+  - {"q": "how is the climate today in mount abu", "t": "GENERAL", "l": "weather"}
+  - {"q": "storm coming to the gujarat coast?", "t": "GENERAL", "l": "weather"}
+  - {"q": "min and max temperature in ahmedabad today", "t": "GENERAL", "l": "weather"}
+  - {"q": "will it be sunny in kashmir on friday", "t": "GENERAL", "l": "weather"}
+  - {"q": "is it too hot to run in chennai now", "t": "GENERAL", "l": "weather"}

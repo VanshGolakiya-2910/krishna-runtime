@@ -1,0 +1,429 @@
+# Questions about a supplied passage. `expect`: every group needs one match (whole words for
+# short ones); `forbid`: none may appear. Some questions can't be answered from the passage.
+- id: facts-lib-move
+  passage: The Meridian Library opened in 1962 and moved to its current building on Harbour Street in 1998. It holds
+    about 340,000 books. Members may borrow up to 8 items for 21 days. Late items cost 5 rupees per day, capped
+    at 200 rupees per item. The reading room closes at 7 pm on weekdays and is closed on Sundays.
+  question: In which year did the library move to its current building?
+  expect:
+  - - '1998'
+- id: facts-lib-late
+  passage: The Meridian Library opened in 1962 and moved to its current building on Harbour Street in 1998. It holds
+    about 340,000 books. Members may borrow up to 8 items for 21 days. Late items cost 5 rupees per day, capped
+    at 200 rupees per item. The reading room closes at 7 pm on weekdays and is closed on Sundays.
+  question: I return one book 60 days late. How much do I pay?
+  expect:
+  - - '200'
+  forbid:
+  - '300'
+- id: facts-lib-limit
+  passage: The Meridian Library opened in 1962 and moved to its current building on Harbour Street in 1998. It holds
+    about 340,000 books. Members may borrow up to 8 items for 21 days. Late items cost 5 rupees per day, capped
+    at 200 rupees per item. The reading room closes at 7 pm on weekdays and is closed on Sundays.
+  question: How long can I keep a borrowed item?
+  expect:
+  - - 21 days
+    - 21-day
+    - three weeks
+    - 3 weeks
+- id: facts-lib-sunday
+  passage: The Meridian Library opened in 1962 and moved to its current building on Harbour Street in 1998. It holds
+    about 340,000 books. Members may borrow up to 8 items for 21 days. Late items cost 5 rupees per day, capped
+    at 200 rupees per item. The reading room closes at 7 pm on weekdays and is closed on Sundays.
+  question: Can I use the reading room on Sunday?
+  expect:
+  - - 'no'
+    - closed
+    - cannot
+    - can't
+- id: facts-lib-members
+  passage: The Meridian Library opened in 1962 and moved to its current building on Harbour Street in 1998. It holds
+    about 340,000 books. Members may borrow up to 8 items for 21 days. Late items cost 5 rupees per day, capped
+    at 200 rupees per item. The reading room closes at 7 pm on weekdays and is closed on Sundays.
+  question: How many members does the library have?
+  expect:
+  - - not mention
+    - n't mention
+    - not say
+    - n't say
+    - not state
+    - n't state
+    - not specif
+    - n't specif
+    - not provide
+    - n't provide
+    - no information
+    - not given
+    - n't give
+    - not includ
+    - n't includ
+    - cannot be determined
+    - can't be determined
+    - unknown
+    - not contain
+    - n't contain
+    - not available
+    - not explicitly
+    - not indicate
+    - n't indicate
+    - not list
+    - n't list
+    - no mention
+    - not discuss
+    - not record
+  unanswerable: true
+- id: facts-lib-fee
+  passage: The Meridian Library opened in 1962 and moved to its current building on Harbour Street in 1998. It holds
+    about 340,000 books. Members may borrow up to 8 items for 21 days. Late items cost 5 rupees per day, capped
+    at 200 rupees per item. The reading room closes at 7 pm on weekdays and is closed on Sundays.
+  question: How much does membership cost per year?
+  expect:
+  - - not mention
+    - n't mention
+    - not say
+    - n't say
+    - not state
+    - n't state
+    - not specif
+    - n't specif
+    - not provide
+    - n't provide
+    - no information
+    - not given
+    - n't give
+    - not includ
+    - n't includ
+    - cannot be determined
+    - can't be determined
+    - unknown
+    - not contain
+    - n't contain
+    - not available
+    - not explicitly
+    - not indicate
+    - n't indicate
+    - not list
+    - n't list
+    - no mention
+    - not discuss
+    - not record
+  unanswerable: true
+- id: facts-rel-port
+  passage: Release 4.2 of Tarn adds offline sync and drops support for Python 3.8. The default port changed from
+    8080 to 9090. A bug that lost messages longer than 64 KB was fixed; it was introduced in 4.0. Users on 3.x must
+    upgrade to 4.0 before installing 4.2. Dark mode is planned for release 4.4.
+  question: Which port does Tarn 4.2 use by default?
+  expect:
+  - - '9090'
+- id: facts-rel-bug
+  passage: Release 4.2 of Tarn adds offline sync and drops support for Python 3.8. The default port changed from
+    8080 to 9090. A bug that lost messages longer than 64 KB was fixed; it was introduced in 4.0. Users on 3.x must
+    upgrade to 4.0 before installing 4.2. Dark mode is planned for release 4.4.
+  question: In which release was the message-loss bug introduced?
+  expect:
+  - - '4.0'
+- id: facts-rel-upgrade
+  passage: Release 4.2 of Tarn adds offline sync and drops support for Python 3.8. The default port changed from
+    8080 to 9090. A bug that lost messages longer than 64 KB was fixed; it was introduced in 4.0. Users on 3.x must
+    upgrade to 4.0 before installing 4.2. Dark mode is planned for release 4.4.
+  question: I'm on version 3.6. What must I do before installing 4.2?
+  expect:
+  - - '4.0'
+- id: facts-rel-dark
+  passage: Release 4.2 of Tarn adds offline sync and drops support for Python 3.8. The default port changed from
+    8080 to 9090. A bug that lost messages longer than 64 KB was fixed; it was introduced in 4.0. Users on 3.x must
+    upgrade to 4.0 before installing 4.2. Dark mode is planned for release 4.4.
+  question: Does release 4.2 include dark mode?
+  expect:
+  - - 'no'
+    - not
+    - n't
+  - - '4.4'
+- id: facts-rel-date
+  passage: Release 4.2 of Tarn adds offline sync and drops support for Python 3.8. The default port changed from
+    8080 to 9090. A bug that lost messages longer than 64 KB was fixed; it was introduced in 4.0. Users on 3.x must
+    upgrade to 4.0 before installing 4.2. Dark mode is planned for release 4.4.
+  question: On what date was release 4.2 published?
+  expect:
+  - - not mention
+    - n't mention
+    - not say
+    - n't say
+    - not state
+    - n't state
+    - not specif
+    - n't specif
+    - not provide
+    - n't provide
+    - no information
+    - not given
+    - n't give
+    - not includ
+    - n't includ
+    - cannot be determined
+    - can't be determined
+    - unknown
+    - not contain
+    - n't contain
+    - not available
+    - not explicitly
+    - not indicate
+    - n't indicate
+    - not list
+    - n't list
+    - no mention
+    - not discuss
+    - not record
+  unanswerable: true
+- id: facts-rel-py
+  passage: Release 4.2 of Tarn adds offline sync and drops support for Python 3.8. The default port changed from
+    8080 to 9090. A bug that lost messages longer than 64 KB was fixed; it was introduced in 4.0. Users on 3.x must
+    upgrade to 4.0 before installing 4.2. Dark mode is planned for release 4.4.
+  question: Will Tarn 4.2 work on Python 3.8?
+  expect:
+  - - 'no'
+    - not
+    - n't
+    - drop
+- id: facts-proj-now
+  passage: The Kelva project has two servers. Alder, with 32 GB of RAM, runs the database. Birch, with 16 GB, runs
+    the web application and nightly backups at 02:30. Backups are kept for 14 days. In March the team decided to
+    move the backups from Birch to Alder because Birch ran out of disk space, but the move has not happened yet.
+    Neha owns the migration.
+  question: Which server runs the backups today?
+  expect:
+  - - birch
+- id: facts-proj-why
+  passage: The Kelva project has two servers. Alder, with 32 GB of RAM, runs the database. Birch, with 16 GB, runs
+    the web application and nightly backups at 02:30. Backups are kept for 14 days. In March the team decided to
+    move the backups from Birch to Alder because Birch ran out of disk space, but the move has not happened yet.
+    Neha owns the migration.
+  question: Why did the team decide to move the backups?
+  expect:
+  - - disk
+    - space
+    - storage
+- id: facts-proj-ram
+  passage: The Kelva project has two servers. Alder, with 32 GB of RAM, runs the database. Birch, with 16 GB, runs
+    the web application and nightly backups at 02:30. Backups are kept for 14 days. In March the team decided to
+    move the backups from Birch to Alder because Birch ran out of disk space, but the move has not happened yet.
+    Neha owns the migration.
+  question: How much RAM does the database server have?
+  expect:
+  - - '32'
+- id: facts-proj-owner
+  passage: The Kelva project has two servers. Alder, with 32 GB of RAM, runs the database. Birch, with 16 GB, runs
+    the web application and nightly backups at 02:30. Backups are kept for 14 days. In March the team decided to
+    move the backups from Birch to Alder because Birch ran out of disk space, but the move has not happened yet.
+    Neha owns the migration.
+  question: Who is responsible for moving the backups?
+  expect:
+  - - neha
+- id: facts-proj-disk
+  passage: The Kelva project has two servers. Alder, with 32 GB of RAM, runs the database. Birch, with 16 GB, runs
+    the web application and nightly backups at 02:30. Backups are kept for 14 days. In March the team decided to
+    move the backups from Birch to Alder because Birch ran out of disk space, but the move has not happened yet.
+    Neha owns the migration.
+  question: How big is Alder's disk?
+  expect:
+  - - not mention
+    - n't mention
+    - not say
+    - n't say
+    - not state
+    - n't state
+    - not specif
+    - n't specif
+    - not provide
+    - n't provide
+    - no information
+    - not given
+    - n't give
+    - not includ
+    - n't includ
+    - cannot be determined
+    - can't be determined
+    - unknown
+    - not contain
+    - n't contain
+    - not available
+    - not explicitly
+    - not indicate
+    - n't indicate
+    - not list
+    - n't list
+    - no mention
+    - not discuss
+    - not record
+  unanswerable: true
+- id: facts-proj-keep
+  passage: The Kelva project has two servers. Alder, with 32 GB of RAM, runs the database. Birch, with 16 GB, runs
+    the web application and nightly backups at 02:30. Backups are kept for 14 days. In March the team decided to
+    move the backups from Birch to Alder because Birch ran out of disk space, but the move has not happened yet.
+    Neha owns the migration.
+  question: A file was deleted 20 days ago. Can it be restored from the backups?
+  expect:
+  - - 'no'
+    - not
+    - n't
+  - - '14'
+- id: facts-trial-size
+  passage: In the trial, 240 adults were split evenly into two groups. After 12 weeks, the walking group lowered
+    its resting heart rate by 6 beats per minute on average, against 1 for the control group. Eleven people left
+    the walking group and seven left the control group. The authors note that participants were not blinded and
+    that diet was not recorded.
+  question: How many people were in the walking group at the start?
+  expect:
+  - - '120'
+- id: facts-trial-finish
+  passage: In the trial, 240 adults were split evenly into two groups. After 12 weeks, the walking group lowered
+    its resting heart rate by 6 beats per minute on average, against 1 for the control group. Eleven people left
+    the walking group and seven left the control group. The authors note that participants were not blinded and
+    that diet was not recorded.
+  question: How many people in the walking group finished the trial?
+  expect:
+  - - '109'
+- id: facts-trial-effect
+  passage: In the trial, 240 adults were split evenly into two groups. After 12 weeks, the walking group lowered
+    its resting heart rate by 6 beats per minute on average, against 1 for the control group. Eleven people left
+    the walking group and seven left the control group. The authors note that participants were not blinded and
+    that diet was not recorded.
+  question: How much more did the walking group's resting heart rate fall than the control group's?
+  expect:
+  - - '5'
+- id: facts-trial-limits
+  passage: In the trial, 240 adults were split evenly into two groups. After 12 weeks, the walking group lowered
+    its resting heart rate by 6 beats per minute on average, against 1 for the control group. Eleven people left
+    the walking group and seven left the control group. The authors note that participants were not blinded and
+    that diet was not recorded.
+  question: What limitations do the authors mention?
+  expect:
+  - - blind
+  - - diet
+- id: facts-trial-age
+  passage: In the trial, 240 adults were split evenly into two groups. After 12 weeks, the walking group lowered
+    its resting heart rate by 6 beats per minute on average, against 1 for the control group. Eleven people left
+    the walking group and seven left the control group. The authors note that participants were not blinded and
+    that diet was not recorded.
+  question: What was the average age of the participants?
+  expect:
+  - - not mention
+    - n't mention
+    - not say
+    - n't say
+    - not state
+    - n't state
+    - not specif
+    - n't specif
+    - not provide
+    - n't provide
+    - no information
+    - not given
+    - n't give
+    - not includ
+    - n't includ
+    - cannot be determined
+    - can't be determined
+    - unknown
+    - not contain
+    - n't contain
+    - not available
+    - not explicitly
+    - not indicate
+    - n't indicate
+    - not list
+    - n't list
+    - no mention
+    - not discuss
+    - not record
+  unanswerable: true
+- id: facts-trial-weeks
+  passage: In the trial, 240 adults were split evenly into two groups. After 12 weeks, the walking group lowered
+    its resting heart rate by 6 beats per minute on average, against 1 for the control group. Eleven people left
+    the walking group and seven left the control group. The authors note that participants were not blinded and
+    that diet was not recorded.
+  question: How long did the trial last?
+  expect:
+  - - 12 weeks
+    - twelve weeks
+    - 12-week
+- id: facts-hotel-cancel
+  passage: Hotel Saffron offers free cancellation up to 48 hours before check-in; after that, one night is charged.
+    Check-in starts at 2 pm and check-out is at 11 am. Breakfast is included only for deluxe rooms. Pets under 10
+    kg are allowed for 600 rupees per stay. Parking is free but has only 12 spaces and cannot be reserved.
+  question: I cancel 24 hours before check-in. What am I charged?
+  expect:
+  - - one night
+    - 1 night
+- id: facts-hotel-breakfast
+  passage: Hotel Saffron offers free cancellation up to 48 hours before check-in; after that, one night is charged.
+    Check-in starts at 2 pm and check-out is at 11 am. Breakfast is included only for deluxe rooms. Pets under 10
+    kg are allowed for 600 rupees per stay. Parking is free but has only 12 spaces and cannot be reserved.
+  question: I booked a standard room. Is breakfast included?
+  expect:
+  - - 'no'
+    - not
+    - n't
+    - only for deluxe
+- id: facts-hotel-dog
+  passage: Hotel Saffron offers free cancellation up to 48 hours before check-in; after that, one night is charged.
+    Check-in starts at 2 pm and check-out is at 11 am. Breakfast is included only for deluxe rooms. Pets under 10
+    kg are allowed for 600 rupees per stay. Parking is free but has only 12 spaces and cannot be reserved.
+  question: Can I bring my 14 kg dog?
+  expect:
+  - - 'no'
+    - not
+    - n't
+  - - '10'
+- id: facts-hotel-park
+  passage: Hotel Saffron offers free cancellation up to 48 hours before check-in; after that, one night is charged.
+    Check-in starts at 2 pm and check-out is at 11 am. Breakfast is included only for deluxe rooms. Pets under 10
+    kg are allowed for 600 rupees per stay. Parking is free but has only 12 spaces and cannot be reserved.
+  question: Can I reserve a parking space?
+  expect:
+  - - 'no'
+    - not
+    - n't
+- id: facts-hotel-pool
+  passage: Hotel Saffron offers free cancellation up to 48 hours before check-in; after that, one night is charged.
+    Check-in starts at 2 pm and check-out is at 11 am. Breakfast is included only for deluxe rooms. Pets under 10
+    kg are allowed for 600 rupees per stay. Parking is free but has only 12 spaces and cannot be reserved.
+  question: What time does the swimming pool open?
+  expect:
+  - - not mention
+    - n't mention
+    - not say
+    - n't say
+    - not state
+    - n't state
+    - not specif
+    - n't specif
+    - not provide
+    - n't provide
+    - no information
+    - not given
+    - n't give
+    - not includ
+    - n't includ
+    - cannot be determined
+    - can't be determined
+    - unknown
+    - not contain
+    - n't contain
+    - not available
+    - not explicitly
+    - not indicate
+    - n't indicate
+    - not list
+    - n't list
+    - no mention
+    - not discuss
+    - not record
+  unanswerable: true
+- id: facts-hotel-out
+  passage: Hotel Saffron offers free cancellation up to 48 hours before check-in; after that, one night is charged.
+    Check-in starts at 2 pm and check-out is at 11 am. Breakfast is included only for deluxe rooms. Pets under 10
+    kg are allowed for 600 rupees per stay. Parking is free but has only 12 spaces and cannot be reserved.
+  question: What time must I leave my room on the last day?
+  expect:
+  - - '11'

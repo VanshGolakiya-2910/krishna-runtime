@@ -22,25 +22,30 @@ from __future__ import annotations
 
 import time
 
+from config.settings import settings
 from . import ROUTES
 from .trace import RouteTrace, StageResult
 
-_WEIGHTS_V1 = {
-    "intent":    0.35,
-    "structure": 0.20,
-    "domain":    0.15,
-    "context":   0.05,
-    "conflict":  0.25,
-}
 
-_WEIGHTS_V3_SEMANTIC_PRIMARY = {
-    "semantic":  0.55,
-    "intent":    0.20,
-    "structure": 0.15,
-    "domain":    0.05,
-    "context":   0.05,
-    "conflict":  0.20,
-}
+def _weights_v1() -> dict[str, float]:
+    return {
+        "intent":    settings.WEIGHT_V1_INTENT,
+        "structure": settings.WEIGHT_V1_STRUCTURE,
+        "domain":    settings.WEIGHT_V1_DOMAIN,
+        "context":   settings.WEIGHT_V1_CONTEXT,
+        "conflict":  settings.WEIGHT_V1_CONFLICT,
+    }
+
+
+def _weights_v3() -> dict[str, float]:
+    return {
+        "semantic":  settings.WEIGHT_V3_SEMANTIC,
+        "intent":    settings.WEIGHT_V3_INTENT,
+        "structure": settings.WEIGHT_V3_STRUCTURE,
+        "domain":    settings.WEIGHT_V3_DOMAIN,
+        "context":   settings.WEIGHT_V3_CONTEXT,
+        "conflict":  settings.WEIGHT_V3_CONFLICT,
+    }
 
 _SEMANTIC_FLOOR = 0.55
 _SEMANTIC_CEIL = 0.80
@@ -82,7 +87,7 @@ def compute_confidence(
     final: dict[str, float] = {}
     for route in ROUTES:
         if use_semantic:
-            w = _WEIGHTS_V3_SEMANTIC_PRIMARY
+            w = _weights_v3()
             sem_raw = semantic_scores.get(route, 0.0)
             sem_scaled = _rescale_semantic(sem_raw)
             score = (
@@ -94,7 +99,7 @@ def compute_confidence(
                 - conflict_penalties.get(route, 0.0)    * w["conflict"]
             )
         else:
-            w = _WEIGHTS_V1
+            w = _weights_v1()
             score = (
                 intent_scores.get(route, 0.0)            * w["intent"]
                 + structure_scores.get(route, 0.0)       * w["structure"]

@@ -5,6 +5,10 @@ from contextlib import asynccontextmanager
 from typing import Any, Iterable
 
 
+def _json_dumps_bytes(data: Any) -> bytes:
+    return json.dumps(data).encode()
+
+
 class FakeHTTPResponse:
     def __init__(
         self,
@@ -75,9 +79,17 @@ class FakeAsyncClient:
         self.stream_calls.append(
             {"method": method, "url": url, "json": json, "headers": headers}
         )
-        if not self.stream_responses:
+        if self.stream_responses:
+            yield self.stream_responses.pop(0)
+        elif self.post_responses:
+            rsp = self.post_responses.pop(0)
+            data = rsp._json_data
+            if "done" not in data:
+                data = {**data, "done": True}
+            chunk = _json_dumps_bytes(data) + b"\n"
+            yield FakeStreamResponse([chunk], status_code=rsp.status_code)
+        else:
             raise AssertionError("Unexpected stream call with no queued response")
-        yield self.stream_responses.pop(0)
 
     async def request(
         self,

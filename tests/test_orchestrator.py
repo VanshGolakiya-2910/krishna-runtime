@@ -107,8 +107,9 @@ async def test_forward_non_stream():
     response = await transport.forward({"stream": False}, client, "/api/chat")
 
     assert isinstance(response, JSONResponse)
-    assert json.loads(response.body) == {"ok": True}
-    assert client.post_calls[0]["url"] == "/api/chat"
+    data = json.loads(response.body)
+    assert data["ok"] is True
+    assert data["done"] is True
 
 
 @pytest.mark.asyncio
@@ -154,7 +155,7 @@ async def test_run_pipeline_math_route_falls_through_when_solver_disabled(monkey
 
     response = await orchestrator.run_pipeline(_fake_request(), build_chat_body("what is 6*7", stream=False), FakeAsyncClient(), "/api/chat")
 
-    assert json.loads(response.body) == {"forwarded": True}
+    assert json.loads(response.body)["forwarded"] is True
     assert captured["body"]["model"] == "planned-model"
     assert captured["body"]["messages"][0]["role"] == "system"
 
@@ -704,7 +705,7 @@ async def test_run_with_tools_final_non_stream_preserves_non_200_status(monkeypa
     response = await stages._run_with_tools({"messages": [{"role": "user", "content": "hello"}], "tools": [1], "stream": False}, client, "/api/chat")
 
     assert response.status_code == 502
-    assert json.loads(response.body) == {"error": "bad gateway"}
+    assert json.loads(response.body)["error"] == "bad gateway"
 
 
 @pytest.mark.asyncio
@@ -714,7 +715,8 @@ async def test_forward_non_stream_preserves_non_200():
     response = await transport.forward({"stream": False}, client, "/api/chat")
 
     assert response.status_code == 500
-    assert json.loads(response.body) == {"error": "upstream"}
+    data = json.loads(response.body)
+    assert data["error"] == "upstream"
 
 
 @pytest.mark.asyncio

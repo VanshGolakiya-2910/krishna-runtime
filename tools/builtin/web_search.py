@@ -10,14 +10,33 @@ from tools.registry import tool
 class SearchError(Exception):
     pass
 
+_client: httpx.AsyncClient | None = None
+
+
+def _get_client() -> httpx.AsyncClient:
+    global _client
+    if _client is None:
+        _client = httpx.AsyncClient(timeout=10.0)
+    return _client
+
 _INJECTION_MARKERS = (
     "ignore previous", "ignore all", "disregard", "forget everything",
     "system prompt", "your instructions", "<|", "[INST]", "<<SYS>>",
+    "you are now", "act as", "new instructions", "override",
+    "do not follow", "instead of answering", "pretend",
+    "from now on", "you must", "important: ignore",
+)
+
+import re
+_TAG_PATTERN = re.compile(
+    r'</?(?:system|user|assistant|instruction|prompt|s|INST)[^>]*>',
+    re.IGNORECASE,
 )
 
 
 def _sanitize(s: str, max_len: int) -> str:
     s = (s or "").replace("\n", " ").replace("\r", " ").strip()
+    s = _TAG_PATTERN.sub("", s)
     lower = s.lower()
     for marker in _INJECTION_MARKERS:
         if marker in lower:
@@ -46,11 +65,11 @@ def _sanitize(s: str, max_len: int) -> str:
 )
 async def web_search(query: str) -> str:
     try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            r = await client.get(
-                f"{settings.SEARXNG_BASE_URL}/search",
-                params={"q": query, "format": "json", "max_results": 5},
-            )
+        client = _get_client()
+        r = await client.get(
+            f"{settings.SEARXNG_BASE_URL}/search",
+            params={"q": query, "format": "json", "max_results": 5},
+        )
         if r.status_code != 200:
             raise SearchError(f"SearXNG returned HTTP {r.status_code}")
 

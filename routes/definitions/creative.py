@@ -81,7 +81,7 @@ CREATIVE = RouteDefinition(
     memory_mode="extended",
     think=False,
 
-    timeout_seconds=60.0,
+    timeout_seconds=120.0,
     fallback_model="llama3.2:3b",
 
     tools=(),

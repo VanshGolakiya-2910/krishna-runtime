@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Krishna Dev Dashboard</title>
+<link rel="icon" href="data:,">
 <style>
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --panel-2: #f1f3f6; --border: #e2e5ea; --text: #1b1f24; --muted: #667085;
@@ -84,8 +85,13 @@ aside h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; co
 .kv div:nth-child(odd) { color: var(--muted); }
 .label-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 .label-buttons button.current { outline: 2px solid var(--accent); }
+.label-buttons button.chosen { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); border-color: var(--accent); font-weight: 600; }
 .heat td { text-align: right; font-family: var(--mono); font-size: 11px; }
 .empty { padding: 24px; text-align: center; color: var(--muted); }
+.lab { font-size: 11px; font-weight: 600; white-space: nowrap; border-radius: 4px; padding: 1px 6px; }
+.lab.ok { color: var(--ok); border: 1px solid var(--ok); } .lab.fix { color: var(--warn); border: 1px solid var(--warn); }
+.saved-note { margin: 0 0 8px; padding: 6px 9px; border-radius: 6px; border: 1px solid var(--ok);
+  background: color-mix(in srgb, var(--ok) 12%, transparent); }
 .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
   padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; z-index: 20; pointer-events: none; }
 .toast.show { opacity: .95; }
@@ -95,6 +101,7 @@ aside h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; co
 <body>
 <header>
   <h1>Krishna · dev</h1>
+  <a class="chip" href="/api/krishna/dashboard/architecture" style="text-decoration:none;color:inherit">architecture →</a>
   <div class="chips" id="health"></div>
   <div class="spacer"></div>
   <div class="chips" id="config"></div>
@@ -123,6 +130,9 @@ aside h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; co
           <option value="problems">problems only</option>
           <option value="uncertain">MEDIUM / LOW band</option>
           <option value="tools">used tools</option>
+          <option value="unlabelled">not labelled yet</option>
+          <option value="labelled">labelled</option>
+          <option value="corrected">labelled: router was wrong</option>
         </select>
         <input id="fText" placeholder="search query…" style="min-width:200px">
         <select id="fWindow"><option value="50">last 50</option><option value="200" selected>last 200</option><option value="1000">last 1000</option></select>
@@ -130,7 +140,7 @@ aside h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; co
       <table id="feed">
         <thead><tr>
           <th>time</th><th>query</th><th>route</th><th>confidence</th><th class="hide-sm">model</th>
-          <th>tools</th><th class="num">latency</th><th class="num hide-sm">ttft</th><th class="num hide-sm">tok/s</th><th>flags</th>
+          <th>tools</th><th class="num">latency</th><th class="num hide-sm">ttft</th><th class="num hide-sm">tok/s</th><th>flags</th><th>label</th>
         </tr></thead>
         <tbody></tbody>
       </table>
@@ -183,12 +193,28 @@ function facts(t) {
   if (e && e.status_code >= 400) flags.push(["HTTP " + e.status_code, "bad", "error response"]);
   if (e && e.fallback_fired) flags.push(["fallback", "warn", "fallback model used: " + (e.fallback_model || "")]);
   if (e && e.guard_triggered) flags.push(["guard", "warn", "hallucination guard fired"]);
+  if (e && e.check && e.check.status === "failed") flags.push(["check failed", "bad", e.check.detail]);
   if (tools.some(x => !x.success)) flags.push(["tool failed", "bad", "a tool call failed"]);
   if (t.confidence_band === "LOW") flags.push(["LOW", "warn", "low confidence → GENERAL fallback"]);
   return { e, tools, flags, latency: e ? e.latency_ms : null };
 }
 // the router's answer in the corpus's 7-way labels: GENERAL + a live need = SEARCH / WEATHER
 const said7 = (t) => t.final_route === "GENERAL" && t.live ? ({ web: "SEARCH", weather: "WEATHER" })[t.live] || "GENERAL" : t.final_route;
+// task routes: the router answers task + live need. Traces from before task routes were on (or from
+// 7-route mode) say SEARCH / WEATHER — shown as GENERAL + web / weather so everything reads the same way.
+const TASKS = ["GENERAL","CODING","MATH","CREATIVE","REASONING"];
+const LIVE_KINDS = ["none","web","weather"];
+const LEGACY = { SEARCH: ["GENERAL","web"], WEATHER: ["GENERAL","weather"] };
+const taskMode = () => !!(state.status && state.status.krishna.task_routes);
+const taskOf = (t) => (LEGACY[t.final_route] || [t.final_route])[0];
+const liveOf = (t) => t.live || (LEGACY[t.final_route] || [])[1] || null;
+const rkey = (t) => taskMode() ? taskOf(t) : t.final_route;           // what to group and show by
+const liveTag = (t) => { const l = taskMode() ? liveOf(t) : t.live; return l ? ` <span class="tag" title="needs live info (${esc(l)})">+${esc(l)}</span>` : ""; };
+function foldScores(scores) {   // 7-way probabilities → task probabilities + P(live)
+  const out = {}; let live = 0;
+  for (const [r, p] of Object.entries(scores || {})) { const k = (LEGACY[r] || [r])[0]; out[k] = (out[k] || 0) + p; if (LEGACY[r]) live += p; }
+  return { tasks: out, live };
+}
 const isProblem = (f) => f.flags.some(x => x[1] === "bad" || ["fallback","guard","no model run"].includes(x[0]));
 
 // ── rendering ──────────────────────────────────────────────────────────────
@@ -243,18 +269,21 @@ function renderRoutes() {
   const ts = windowed();
   if (!ts.length) { $("#routes").innerHTML = `<div class="empty">No requests yet — chat through Krishna.</div>`; return; }
   const by = {};
-  for (const t of ts) { const r = by[t.final_route] ||= { n: 0, HIGH: 0, LOCK: 0, MEDIUM: 0, LOW: 0 }; r.n++; r[t.confidence_band] = (r[t.confidence_band] || 0) + 1; }
+  for (const t of ts) { const r = by[rkey(t)] ||= { n: 0, HIGH: 0, LOCK: 0, MEDIUM: 0, LOW: 0, live: {} }; r.n++; r[t.confidence_band] = (r[t.confidence_band] || 0) + 1;
+    const l = taskMode() && liveOf(t); if (l) r.live[l] = (r.live[l] || 0) + 1; }
   const rows = Object.entries(by).sort((a,b) => b[1].n - a[1].n);
   const max = rows[0][1].n;
-  $("#routes").innerHTML = `<table><thead><tr><th>route</th><th class="num">n</th><th style="width:40%"></th><th>bands</th></tr></thead><tbody>` +
+  const tm = taskMode();
+  $("#routes").innerHTML = `<table><thead><tr><th>${tm ? "task" : "route"}</th><th class="num">n</th><th style="width:34%"></th><th>bands</th>${tm ? "<th>live info</th>" : ""}</tr></thead><tbody>` +
     rows.map(([r, v]) => `<tr><td>${routeTag(r)}</td><td class="num">${v.n}</td>
       <td><div class="bar"><span style="width:${100*v.n/max}%;background:${routeColor(r)}"></span></div></td>
-      <td class="muted">${["LOCK","HIGH","MEDIUM","LOW"].filter(b => v[b]).map(b => `${b[0]}${b.slice(1).toLowerCase()} ${v[b]}`).join(" · ")}</td></tr>`).join("") + `</tbody></table>`;
+      <td class="muted">${["LOCK","HIGH","MEDIUM","LOW"].filter(b => v[b]).map(b => `${b[0]}${b.slice(1).toLowerCase()} ${v[b]}`).join(" · ")}</td>
+      ${tm ? `<td>${Object.entries(v.live).map(([k, n]) => `<span class="tag">+${esc(k)} ${n}</span>`).join("") || `<span class="muted">—</span>`}</td>` : ""}</tr>`).join("") + `</tbody></table>`;
 }
 
 function renderLatency() {
   const by = {};
-  for (const t of windowed()) { const f = facts(t); if (f.latency == null) continue; (by[t.final_route] ||= { lat: [], ttft: [] }).lat.push(f.latency); if (f.e.ttft_ms > 5) by[t.final_route].ttft.push(f.e.ttft_ms); }
+  for (const t of windowed()) { const f = facts(t); if (f.latency == null) continue; (by[rkey(t)] ||= { lat: [], ttft: [] }).lat.push(f.latency); if (f.e.ttft_ms > 5) by[rkey(t)].ttft.push(f.e.ttft_ms); }
   const rows = Object.entries(by).sort((a,b) => pct(b[1].lat,.5) - pct(a[1].lat,.5));
   if (!rows.length) { $("#latency").innerHTML = `<div class="empty">No completed requests yet.</div>`; return; }
   const max = Math.max(...rows.map(([,v]) => pct(v.lat,.95)));
@@ -268,7 +297,7 @@ function renderLatency() {
 function renderModels() {
   const by = {};
   for (const t of windowed()) { const f = facts(t); const m = (f.e && f.e.actual_model) || t.model; if (!m) continue;
-    const x = by[m] ||= { n: 0, tps: [], lat: [], routes: {} }; x.n++; if (f.e && f.e.gen_tok_s) x.tps.push(f.e.gen_tok_s); if (f.latency != null) x.lat.push(f.latency); x.routes[t.final_route] = (x.routes[t.final_route]||0)+1; }
+    const x = by[m] ||= { n: 0, tps: [], lat: [], routes: {} }; x.n++; if (f.e && f.e.gen_tok_s) x.tps.push(f.e.gen_tok_s); if (f.latency != null) x.lat.push(f.latency); x.routes[rkey(t)] = (x.routes[rkey(t)]||0)+1; }
   const loaded = new Set(((state.status && state.status.ollama.loaded) || []).map(m => m.name));
   const rows = Object.entries(by).sort((a,b) => b[1].n - a[1].n);
   let html = rows.length ? `<table><thead><tr><th>model</th><th class="num">n</th><th class="num">tok/s</th><th class="num">p50</th><th>routes</th></tr></thead><tbody>` +
@@ -279,7 +308,7 @@ function renderModels() {
   const sel = state.models && state.models.routes;
   if (sel) {
     html += `<div style="margin-top:10px" class="muted">Current pick per route (${esc(state.models.mode)} mode):</div><div style="margin-top:4px">` +
-      Object.entries(sel).map(([r, v]) => { const pick = (v.normal && v.normal.model) || v.model || "—";
+      Object.entries(sel).filter(([r]) => !(taskMode() && LEGACY[r])).map(([r, v]) => { const pick = (v.normal && v.normal.model) || v.model || "—";
         return `<span class="tag" title="${esc((v.normal && v.normal.reason) || "")}">${esc(r)} → ${esc(pick)}</span>`; }).join("") + `</div>`;
   }
   $("#models").innerHTML = html;
@@ -304,40 +333,55 @@ function renderTools() {
 function filtered() {
   const r = $("#fRoute").value, fl = $("#fFlag").value, q = $("#fText").value.trim().toLowerCase();
   return windowed().filter(t => {
-    if (r && t.final_route !== r) return false;
+    if (r.startsWith("live:")) { if ((taskMode() ? liveOf(t) : t.live) !== r.slice(5)) return false; }
+    else if (r && rkey(t) !== r) return false;
     const f = facts(t);
     if (fl === "problems" && !isProblem(f)) return false;
     if (fl === "uncertain" && !["MEDIUM","LOW"].includes(t.confidence_band)) return false;
     if (fl === "tools" && !f.tools.length) return false;
+    if (fl === "unlabelled" && (t.label || !t.query)) return false;
+    if (fl === "labelled" && !t.label) return false;
+    if (fl === "corrected" && !(t.label && !labelAgrees(t))) return false;
     if (q && !((t.query || t.query_preview || "").toLowerCase().includes(q))) return false;
     return true;
   });
 }
 
+// saved label ({task, live}) vs the router's answer
+const labelText = (l) => l.live && l.live !== "none" ? `${l.task} + ${l.live}` : l.task;
+const routerPair = (t) => { const l = t.live || ({ SEARCH: "web", WEATHER: "weather" })[t.final_route] || "none";
+  return [["SEARCH", "WEATHER"].includes(t.final_route) ? "GENERAL" : t.final_route, l]; };
+const labelAgrees = (t) => { const [task, live] = routerPair(t); return t.label.task === task && (t.label.live || "none") === live; };
+const labelTag = (t) => !t.label ? `<span class="muted">—</span>` : labelAgrees(t)
+  ? `<span class="lab ok" title="You confirmed the router's answer">✓ ${esc(labelText(t.label))}</span>`
+  : `<span class="lab fix" title="You corrected the router">✎ ${esc(labelText(t.label))}</span>`;
+const savedNote = (t) => !t.label ? "" : `<div class="saved-note" role="status"><b>✓ Label saved:</b> ${esc(labelText(t.label))} · ${labelAgrees(t) ? "same as the router" : "router was wrong"}</div>`;
+
 function renderFeed() {
-  const rows = filtered();
-  $("#feedHint").textContent = `${rows.length} shown · click a row for the full trace`;
+  const rows = filtered(), all = windowed();
+  $("#feedHint").textContent = `${rows.length} shown · ${all.filter(t => t.label).length} of ${all.length} labelled · click a row for the full trace`;
   const tb = $("#feed tbody");
-  if (!rows.length) { tb.innerHTML = `<tr><td colspan="10" class="empty">Nothing matches.</td></tr>`; return; }
+  if (!rows.length) { tb.innerHTML = `<tr><td colspan="11" class="empty">Nothing matches.</td></tr>`; return; }
   tb.innerHTML = rows.slice(0, 300).map(t => {
     const f = facts(t), c = t.confidence_score || 0;
     return `<tr data-id="${esc(t.id)}" class="${state.selected === t.id ? "sel" : ""}">
       <td class="muted">${timeOf(t.ts)}</td>
       <td class="q" title="${esc(t.query || t.query_preview)}">${esc(t.query || t.query_preview)}</td>
-      <td>${routeTag(t.final_route)}${t.live ? ` <span class="tag" title="live-info need (task routes)">+${esc(t.live)}</span>` : ""} <span class="band">${esc(t.confidence_band)}</span></td>
+      <td>${routeTag(rkey(t))}${liveTag(t)} <span class="band">${esc(t.confidence_band)}</span></td>
       <td><div class="conf"><div class="bar"><span style="width:${100*c}%;background:${c >= .7 ? "var(--ok)" : c >= .3 ? "var(--warn)" : "var(--bad)"}"></span></div><span class="muted">${c.toFixed(2)}</span></div></td>
       <td class="mono hide-sm">${esc((f.e && f.e.actual_model) || t.model)}</td>
       <td>${f.tools.map(x => `<span class="tag ${x.success ? "" : "bad"}">${esc(x.name)}</span>`).join("")}</td>
       <td class="num">${fmtMs(f.latency)}</td>
       <td class="num hide-sm">${f.e && f.e.ttft_ms > 5 ? fmtMs(f.e.ttft_ms) : "—"}</td>
       <td class="num hide-sm">${f.e && f.e.gen_tok_s ? f.e.gen_tok_s.toFixed(1) : "—"}</td>
-      <td>${f.flags.map(x => `<span class="tag ${x[1]}" title="${esc(x[2])}">${esc(x[0])}</span>`).join("")}</td></tr>`;
+      <td>${f.flags.map(x => `<span class="tag ${x[1]}" title="${esc(x[2])}">${esc(x[0])}</span>`).join("")}</td>
+      <td>${labelTag(t)}</td></tr>`;
   }).join("");
 }
 
 // ── detail drawer ──────────────────────────────────────────────────────────
 function stageTable(t) {
-  const stages = [["learned","learned"],["semantic_v2","semantic"],["intent","intent"],["structure","structure"],["domain","domain"],
+  const stages = [["finetuned","fine-tuned"],["learned","learned"],["semantic_v2","semantic"],["intent","intent"],["structure","structure"],["domain","domain"],
                   ["context_bias","context"],["conflict","conflict"],["confidence","confidence"],["reranker","reranker"],["llm_classifier","llm"]];
   const present = stages.filter(([k]) => t[k] && t[k].scores && Object.keys(t[k].scores).length);
   if (!present.length) return `<div class="muted">No stage scores (lock or short-circuit).</div>`;
@@ -352,20 +396,23 @@ function openDrawer(id) {
   const t = state.traces.find(x => x.id === id); if (!t) return;
   state.selected = id; renderFeed();
   const f = facts(t), e = f.e, ms = t.model_selection;
-  const learned = t.learned && t.learned.scores ? Object.entries(t.learned.scores).sort((a,b)=>b[1]-a[1]).slice(0,3) : [];
-  $("#dTitle").innerHTML = `${routeTag(t.final_route)}${t.live ? ` <span class="tag">+${esc(t.live)}${t.live_score != null ? " " + t.live_score.toFixed(2) : ""}</span>` : ""} <span class="band">${esc(t.confidence_band)} · ${(t.confidence_score||0).toFixed(3)} · ${esc(t.method)}</span>`;
+  const top = t.finetuned || t.learned;
+  const folded = top && top.scores && taskMode() ? foldScores(top.scores) : null;
+  const learned = top && top.scores ? Object.entries(folded ? folded.tasks : top.scores).sort((a,b)=>b[1]-a[1]).slice(0,3) : [];
+  const liveP = t.live_score != null ? t.live_score : folded && !t.finetuned ? folded.live : null;
+  $("#dTitle").innerHTML = `${routeTag(rkey(t))}${liveTag(t)}${liveP != null ? ` <span class="band">live p ${liveP.toFixed(2)}</span>` : ""} <span class="band">${esc(t.confidence_band)} · ${(t.confidence_score||0).toFixed(3)} · ${esc(t.method)}</span>`;
   $("#dBody").innerHTML = `
     <section><h3>Query</h3>
       ${(t.history || []).map(h => `<div class="query-box muted" style="margin-bottom:6px">${typeof h === "string" ? esc(h) : `<b>${esc(h.role)}:</b> ${esc(h.content)}`}</div>`).join("")}
       <div class="query-box">${esc(t.query || t.query_preview)}</div>
       ${t.query ? "" : `<div class="muted" style="margin-top:6px">Only the 80-char preview was recorded (DASHBOARD_ENABLED was off).</div>`}
     </section>
-    <section><h3>Was the route right?</h3>
+    ${taskMode() ? labelTaskSection(t) : `<section id="labelSec"><h3>Was the route right?</h3>${savedNote(t)}
       <div class="label-buttons">${ROUTES.map(r => `<button data-label="${r}" class="${r === said7(t) ? "current" : ""}">${r === said7(t) ? "✓ " : ""}${r}</button>`).join("")}</div>
       <div class="muted" style="margin-top:6px">Click the correct route (✓ = router's choice; clicking it confirms). Goes to <span class="mono">tests/eval/labelling/pending-dashboard.yaml</span> → <span class="mono">devtools.label accept</span>.</div>
-    </section>
+    </section>`}
     <section><h3>Routing</h3>
-      ${learned.length ? `<div style="margin-bottom:8px">${learned.map(([r,p]) => `<div class="conf" style="margin:2px 0"><span style="width:90px">${routeTag(r)}</span><div class="bar" style="width:160px"><span style="width:${100*p}%;background:${routeColor(r)}"></span></div><span class="muted">${(100*p).toFixed(1)}%</span></div>`).join("")}<div class="muted">learned router · top 3</div></div>` : ""}
+      ${learned.length ? `<div style="margin-bottom:8px">${learned.map(([r,p]) => `<div class="conf" style="margin:2px 0"><span style="width:90px">${routeTag(r)}</span><div class="bar" style="width:160px"><span style="width:${100*p}%;background:${routeColor(r)}"></span></div><span class="muted">${(100*p).toFixed(1)}%</span></div>`).join("")}<div class="muted">${t.finetuned ? "fine-tuned" : "learned"} router · top 3${folded && !t.finetuned ? " (SEARCH/WEATHER folded into GENERAL)" : ""}</div></div>` : ""}
       ${stageTable(t)}
       <div class="muted" style="margin-top:6px">Routing took ${fmtMs(t.total_latency_ms)}.</div>
     </section>
@@ -381,7 +428,8 @@ function openDrawer(id) {
         <div>total</div><div>${fmtMs(e.latency_ms)}</div><div>first byte</div><div>${fmtMs(e.ttft_ms)}</div>
         <div>tokens</div><div>${e.eval_count ?? "—"} ${e.gen_tok_s ? `at ${e.gen_tok_s} tok/s` : ""}</div>
         <div>status</div><div>${e.status_code ?? "—"} ${e.stream ? "· streamed" : ""}</div>
-        ${e.guard_triggered ? `<div>guard</div><div>hallucination guard fired</div>` : ""}</div>`
+        ${e.guard_triggered ? `<div>guard</div><div>hallucination guard fired</div>` : ""}
+        ${e.check ? `<div>check</div><div><span class="tag ${e.check.status === "passed" ? "ok" : e.check.status === "failed" ? "bad" : ""}">${esc(e.check.status)}</span> ${esc(e.check.checker)}: ${esc(e.check.detail)}${e.check.extra_generations ? ` · ${e.check.extra_generations} extra generation(s)` : ""}</div>` : ""}</div>`
         : `<div class="muted">No model run recorded — answered before inference (math solver, title, override) or still in flight.</div>`}
       ${f.tools.length ? `<table style="margin-top:8px"><thead><tr><th>tool</th><th class="num">latency</th><th>result</th></tr></thead><tbody>` +
         f.tools.map(x => `<tr><td class="mono">${esc(x.name)}</td><td class="num">${fmtMs(x.latency_ms)}</td><td>${x.success ? `<span class="tag ok">ok</span>` : `<span class="tag bad">failed</span>`}</td></tr>`).join("") + `</tbody></table>` : ""}
@@ -390,11 +438,48 @@ function openDrawer(id) {
   $("#drawer").classList.add("open");
   if (location.hash !== "#trace=" + id) history.replaceState(null, "", "#trace=" + id);
   $("#dBody").querySelectorAll("[data-label]").forEach(b => b.addEventListener("click", () => label(t, b.dataset.label)));
+  const pick = t.label ? { task: t.label.task, live: t.label.live || "none" } : { task: taskOf(t), live: liveOf(t) || "none" };
+  const sync = () => $("#dBody").querySelectorAll("[data-task],[data-live]").forEach(b =>
+    b.classList.toggle("chosen", b.dataset.task ? b.dataset.task === pick.task : b.dataset.live === pick.live));
+  $("#dBody").querySelectorAll("[data-task]").forEach(b => b.addEventListener("click", () => { pick.task = b.dataset.task; sync(); }));
+  $("#dBody").querySelectorAll("[data-live]").forEach(b => b.addEventListener("click", () => { pick.live = b.dataset.live; sync(); }));
+  const save = $("#dBody").querySelector("#saveLabel"); if (save) save.addEventListener("click", () => labelTask(t, pick.task, pick.live));
+  sync();
+}
+
+function labelTaskSection(t) {
+  const rt = taskOf(t), rl = liveOf(t) || "none";
+  return `<section id="labelSec"><h3>Was the routing right?</h3>${savedNote(t)}
+    <div class="muted" style="margin-bottom:4px">Task</div>
+    <div class="label-buttons">${TASKS.map(x => `<button data-task="${x}" class="${x === rt ? "current" : ""}">${x === rt ? "✓ " : ""}${x}</button>`).join("")}</div>
+    <div class="muted" style="margin:8px 0 4px">Needs live info?</div>
+    <div class="label-buttons">${LIVE_KINDS.map(x => `<button data-live="${x}" class="${x === rl ? "current" : ""}">${x === rl ? "✓ " : ""}${x}</button>`).join("")}</div>
+    <div style="margin-top:8px"><button id="saveLabel" class="primary">${t.label ? "Update label" : "Save label"}</button></div>
+    <div class="muted" style="margin-top:6px">✓ = the router's answer; the highlighted pair is what will be saved. "Who won last night's match?" is GENERAL + web.
+      Goes to <span class="mono">tests/eval/labelling/pending-dashboard.yaml</span> → <span class="mono">devtools.label accept</span>.</div></section>`;
+}
+
+// show a just-saved label everywhere: the feed row, the count and the open panel
+function markLabelled(t, label) {
+  state.traces.forEach(x => { if (x.query && x.query === t.query) x.label = label; });
+  t.label = label;
+  if (state.selected === t.id) { const top = $("#drawer").scrollTop; openDrawer(t.id); $("#drawer").scrollTop = top; } else renderFeed();
+}
+
+async function labelTask(t, task, live) {
+  const btn = $("#saveLabel"); if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
+  try {
+    const r = await api("/dashboard/label", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: t.id, task, live }) });
+    markLabelled(t, r.label);
+    const same = task === taskOf(t) && live === (liveOf(t) || "none");
+    toast(same ? `Confirmed ${task} + ${live} → ${r.entry_id}` : `Labelled ${task} + ${live} (router said ${taskOf(t)} + ${liveOf(t) || "none"})`);
+  } catch (err) { toast("Label failed: " + err.message); const b = $("#saveLabel"); if (b) { b.disabled = false; b.textContent = t.label ? "Update label" : "Save label"; } }
 }
 
 async function label(t, route) {
   try {
     const r = await api("/dashboard/label", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: t.id, route }) });
+    markLabelled(t, r.label);
     toast(route === said7(t) ? `Confirmed ${route} → ${r.entry_id}` : `Labelled ${route} (router said ${said7(t)})`);
   } catch (err) { toast("Label failed: " + err.message); }
 }
@@ -411,9 +496,17 @@ async function refresh() {
     $("#updated").textContent = err.message === "auth" ? "needs admin token →" : "error: " + err.message;
   }
 }
-function renderAll() { renderHeader(); renderKpis(); renderRoutes(); renderLatency(); renderModels(); renderTools(); renderFeed(); }
+function renderAll() { fillRouteFilter(); renderHeader(); renderKpis(); renderRoutes(); renderLatency(); renderModels(); renderTools(); renderFeed(); }
 
-$("#fRoute").innerHTML += ROUTES.map(r => `<option>${r}</option>`).join("");
+let filterMode = null;
+function fillRouteFilter() {
+  const tm = taskMode(); if (filterMode === tm) return; filterMode = tm;
+  const keep = $("#fRoute").value;
+  $("#fRoute").innerHTML = `<option value="">${tm ? "all tasks" : "all routes"}</option>` + (tm ? TASKS : ROUTES).map(r => `<option>${r}</option>`).join("")
+    + (tm ? `<option value="live:web">needs web</option><option value="live:weather">needs weather</option>` : "");
+  if ([...$("#fRoute").options].some(o => o.value === keep)) $("#fRoute").value = keep;
+}
+fillRouteFilter();
 ["#fRoute","#fFlag","#fWindow"].forEach(s => $(s).addEventListener("change", renderAll));
 $("#fText").addEventListener("input", renderFeed);
 $("#feed tbody").addEventListener("click", (ev) => { const tr = ev.target.closest("tr[data-id]"); if (tr) openDrawer(tr.dataset.id); });

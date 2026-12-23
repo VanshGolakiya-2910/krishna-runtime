@@ -29,6 +29,7 @@ class ExecutionTrace:
     guard_searxng_success: bool | None = None
 
     tool_calls: list[ToolCall] = field(default_factory=list)
+    check: dict | None = None               # answer check (check/): status, checker, detail, cost_ms
 
     status_code: int = 200
     stream: bool = True
@@ -93,4 +94,6 @@ class ExecutionTrace:
                 {"name": tc.name, "latency_ms": tc.latency_ms, "success": tc.success}
                 for tc in self.tool_calls
             ]
+        if self.check:
+            d["check"] = self.check
         return d

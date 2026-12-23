@@ -26,7 +26,8 @@ import yaml
 
 from config.settings import settings
 from .preprocess import preprocess
-from .live import fold_probs, fold_route
+from . import finetuned
+from .live import LIVE_ROUTES, fold_probs, fold_route
 from .locks import check_locks
 from .structure import score_structure
 from .intents import score_intents
@@ -97,6 +98,20 @@ def _previous_turns(body: dict, n: int = 2) -> list[dict]:
     if msgs and msgs[-1]["role"] == "user":
         msgs = msgs[:-1]
     return msgs[-n:]
+
+
+_finetuned_tried = False
+
+
+def _finetuned_ready() -> bool:
+    """Lazy load on first use (main.py's startup is left alone); a failed load isn't retried."""
+    global _finetuned_tried
+    if not settings.FINETUNED_ROUTER_ENABLED:
+        return False
+    if not finetuned.is_available() and not _finetuned_tried:
+        _finetuned_tried = True
+        finetuned.load(settings.FINETUNED_ROUTER_PATH)
+    return finetuned.is_available()
 
 
 async def classify(body: dict) -> ExecutionPlan:
@@ -187,6 +202,22 @@ async def classify(body: dict) -> ExecutionPlan:
                 scores=probs, fired=f"winner={route} p={confidence:.3f} band={band}",
                 latency_ms=round((time.perf_counter() - t0) * 1000, 3),
             )
+
+    # ── Stage 7c: Fine-tuned two-head router (replaces 7b when its model loaded) ──
+    if _finetuned_ready():
+        t0 = time.perf_counter()
+        pred = finetuned.predict_body(body)
+        route, confidence, band, live, live_p = finetuned.decide(pred)
+        if settings.TASK_ROUTES_ENABLED:
+            trace.live, trace.live_score = live, live_p
+        elif route == "GENERAL" and live:              # 7-route mode: GENERAL + live = SEARCH / WEATHER
+            route = next(r for r, k in LIVE_ROUTES.items() if k == live)
+        method, learned_used = "finetuned", True
+        trace.finetuned = StageResult(
+            scores={k: round(v, 4) for k, v in pred["task_probs"].items()},
+            fired=f"task={route} p={confidence:.3f} band={band} live={live} p_live={live_p:.3f}",
+            latency_ms=round((time.perf_counter() - t0) * 1000, 3),
+        )
 
     # ── Stage 7.5: Cross-encoder reranker (close calls only) ────────────────
     if not learned_used and settings.RERANKER_ENABLED and reranker.is_available() and band in ("HIGH", "MEDIUM"):

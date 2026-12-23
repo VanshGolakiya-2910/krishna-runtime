@@ -134,7 +134,7 @@ CODING = RouteDefinition(
     memory_mode="standard",
     think=None,
 
-    timeout_seconds=45.0,
+    timeout_seconds=90.0,
     fallback_model="llama3.2:3b",
 
     tools=(),

@@ -1,0 +1,3 @@
+# third-party chat text — rebuilt by `python -m devtools.public_data build`; only labels are committed
+pool*.jsonl
+batches/

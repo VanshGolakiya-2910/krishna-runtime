@@ -27,7 +27,7 @@ GENERAL = RouteDefinition(
     memory_mode="standard",
     think=None,
 
-    timeout_seconds=30.0,
+    timeout_seconds=60.0,
     fallback_model="llama3.2:1b",
 
     tools=(),

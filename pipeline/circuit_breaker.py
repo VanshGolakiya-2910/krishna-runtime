@@ -39,31 +39,50 @@ class CircuitBreaker:
             state = self._states.get(model)
             if state is None or not state.is_open:
                 return True
-            if time.monotonic() - state.opened_at >= self._reset_seconds:
+            elapsed = time.monotonic() - state.opened_at
+            if elapsed >= self._reset_seconds:
                 state.is_open = False
                 state.failures = 0
-                log.info("circuit_breaker: %s — half-open, allowing probe request", model)
+                log.warning(
+                    "circuit_breaker: %s — OPEN → HALF-OPEN (was open %.1fs), allowing probe",
+                    model, elapsed,
+                )
                 return True
             return False
 
     def record_success(self, model: str) -> None:
         with self._lock:
             state = self._states.get(model)
-            if state:
-                state.failures = 0
-                state.is_open = False
+            if state is None:
+                return
+            was_open = state.is_open
+            state.failures = 0
+            state.is_open = False
+            if was_open:
+                elapsed = time.monotonic() - state.opened_at
+                log.warning(
+                    "circuit_breaker: %s — HALF-OPEN → CLOSED (probe succeeded after %.1fs)",
+                    model, elapsed,
+                )
 
     def record_failure(self, model: str) -> None:
         with self._lock:
             state = self._states.setdefault(model, CircuitState())
+            was_open = state.is_open
             state.failures += 1
             state.last_failure = time.monotonic()
-            if state.failures >= self._threshold:
+            if state.failures >= self._threshold and not was_open:
                 state.is_open = True
                 state.opened_at = time.monotonic()
                 log.warning(
-                    "circuit_breaker: %s — OPEN after %d failures (reset in %.0fs)",
+                    "circuit_breaker: %s — CLOSED → OPEN after %d consecutive failures (reset in %.0fs)",
                     model, state.failures, self._reset_seconds,
+                )
+            elif was_open:
+                state.opened_at = time.monotonic()
+                log.warning(
+                    "circuit_breaker: %s — HALF-OPEN → OPEN (probe failed, failures=%d)",
+                    model, state.failures,
                 )
 
     def status(self) -> dict[str, dict]:

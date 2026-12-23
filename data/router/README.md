@@ -5,6 +5,7 @@ Generated training data for the two-head router: **task** × **live-info need**.
 **Train only.** Evaluation uses:
 - the corpus dev/test splits (`tests/eval/corpus/`);
 - the slice probes (`tests/eval/probes/`);
+- the topic-change set (`tests/eval/topic_change/`);
 - your real labelled chats (`source: observed`).
 
 `devtools/train_data.py` drops any example that duplicates or near-duplicates one of those (cosine ≥ 0.92), so nothing here can inflate a score.
@@ -41,7 +42,7 @@ items:
 
 | Live | When | Not live |
 |---|---|---|
-| **web** | the answer depends on things that change or are recent: news, prices, scores and results, releases and versions, current office holders, outages and status, schedules, "latest", "this week"; an explicit "search / look up / google"; reading a URL the user gave | stable facts ("capital of Australia", "who wrote Hamlet", "how photosynthesis works"); content the user pasted |
+| **web** | the answer depends on things that change or are recent: the time and date (the clock tool is only offered with a live need), news, prices, scores and results, releases and versions, current office holders, outages and status, schedules, "latest", "this week"; an explicit "search / look up / google"; reading a URL the user gave | stable facts ("capital of Australia", "who wrote Hamlet", "how photosynthesis works"); content the user pasted |
 | **weather** | weather, forecast, rain, temperature, humidity, wind, "do I need an umbrella / jacket" for a place or a day | weather as a metaphor ("a stormy meeting"); climate *science* ("why is it hotter in May") is GENERAL, none |
 
 **Live is independent of task.** Examples:
@@ -55,6 +56,18 @@ items:
 - "and tomorrow?" after a weather question is GENERAL + weather;
 - "still failing" after a stack trace is CODING;
 - a topic switch takes the new topic's labels, not the old one's.
+
+## Topic changes (added for run D)
+
+Runs A to C learned "after code comes code": 81 of their 90 after-coding chats stayed on coding, and replies were one short line, unlike real ones. Three files fix that:
+
+| File | What it teaches |
+|---|---|
+| `topic_switch.yaml` | The same self-contained message alone and after unrelated histories, always with the same label |
+| `topic_followups.yaml` | Real follow-ups after the same histories, so the history still counts when it's needed |
+| `casual_short.yaml` | Short, casual, typo-ridden messages, creative and general look-alikes, and "today" or a city name without weather |
+
+Write replies the way models write them (markdown, code blocks, about 300 characters). `tests/eval/topic_change/` is the matching test set and is report-only. Never add the same message twice: the guard drops every copy.
 
 ## Mapping to the 7 legacy routes
 

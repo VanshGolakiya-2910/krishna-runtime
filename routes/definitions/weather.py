@@ -75,7 +75,7 @@ WEATHER = RouteDefinition(
 
     tools=(GET_WEATHER_TOOL,),
 
-    timeout_seconds=15.0,
+    timeout_seconds=60.0,
     fallback_model="llama3.2:3b",
 
     hallucination_guard=False,
